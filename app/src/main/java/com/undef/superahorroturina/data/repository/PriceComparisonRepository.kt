@@ -1,9 +1,4 @@
-// Repositorio de comparativa de precios. La búsqueda/filtro/orden/paginado de este catálogo
-// los resuelve el servidor (son miles de precios de referencia, no tiene sentido traerlos
-// todos al dispositivo para reimplementar esa lógica en SQL local). Lo que sí cachea en Room
-// es la vista BASE (sin ningún filtro activo, primera página) — así la pantalla siempre tiene
-// algo para mostrar al abrir, incluso sin conexión, en vez de depender 100% de la red como
-// antes (el ViewModel llamaba a ApiService directo, sin pasar nunca por Room).
+// Comparativas de precios entre supermercados.
 package com.undef.superahorroturina.data.repository
 
 import com.google.gson.Gson
@@ -15,9 +10,9 @@ import com.undef.superahorroturina.data.network.ApiService
 import com.undef.superahorroturina.data.network.dto.PriceComparisonItemDto
 import com.undef.superahorroturina.data.network.dto.PriceComparisonResponse
 import com.undef.superahorroturina.data.network.dto.PriceEntryDto
-import kotlinx.coroutines.flow.Flow
+import com.undef.superahorroturina.data.network.dto.PurchaseComparisonResponse
+import com.undef.superahorroturina.model.PriceFilters
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -28,51 +23,74 @@ class PriceComparisonRepository @Inject constructor(
     private val dao: PriceComparisonDao
 ) {
     private val gson = Gson()
-    private val pricesListType = object : TypeToken<List<PriceEntryDto>>() {}.type
 
-    // Caché de la vista base — la observa el ViewModel para tener algo que mostrar de
-    // entrada (incluso offline) mientras se resuelve la llamada de red real.
-    fun getCachedComparisonsFlow(): Flow<List<PriceComparisonItemDto>> =
-        dao.getAll().map { entities -> entities.map { it.toDto() } }
+    // Última comparativa guardada, para mostrar algo mientras carga o sin conexión.
+    suspend fun getSavedComparisons(): List<PriceComparisonItemDto> = dao.getAll().map { it.toDto() }
 
-    suspend fun fetchPage(
-        query: String?, category: String?, brand: String?,
-        minPrice: Int?, maxPrice: Int?, sort: String?, offset: Int?
-    ): ApiResult<PriceComparisonResponse> = runCatching {
+    // Pide una página de productos al servidor. offset = desde qué producto empezar.
+    suspend fun getComparisons(filters: PriceFilters, offset: Int): ApiResult<PriceComparisonResponse> = apiCall {
         val token = session.bearerToken.first()
-        val response = api.getPriceComparisons(token, query, category, brand, minPrice, maxPrice, sort, offset)
+        val response = api.getPriceComparisons(
+            token = token,
+            query = filters.query,
+            category = filters.category,
+            brand = filters.brand,
+            minPrice = filters.minPrice.toIntOrNull(),
+            maxPrice = filters.maxPrice.toIntOrNull(),
+            sort = filters.sort,
+            offset = offset
+        )
         if (response.isSuccessful) {
             val body = response.body()!!
-            val isBaseView = query.isNullOrBlank() && category.isNullOrBlank() && brand.isNullOrBlank() &&
-                minPrice == null && maxPrice == null && (offset == null || offset == 0)
-            if (isBaseView) {
+            // Solo se guarda la primera página sin filtros.
+            if (filters == PriceFilters() && offset == 0) {
                 dao.replaceAll(body.comparisons.map { it.toEntity() })
             }
             ApiResult.Success(body)
         } else {
-            ApiResult.Error("Error ${response.code()}")
+            ApiResult.Error("No se pudieron cargar los precios (error ${response.code()})")
         }
-    }.getOrElse { ApiResult.Error(it.message ?: "Error de conexión") }
+    }
+
+    // Frase que dice qué supermercado conviene en general.
+    suspend fun getCheapestSummary(): ApiResult<String> = apiCall {
+        val token = session.bearerToken.first()
+        val headline = api.getCheapestSummary(token).body()?.headline
+        if (headline != null) ApiResult.Success(headline) else ApiResult.Error("Sin datos")
+    }
+
+    // Cuánto habría costado una compra en cada supermercado.
+    suspend fun comparePurchase(purchaseId: Int): ApiResult<PurchaseComparisonResponse> = apiCall {
+        val token = session.bearerToken.first()
+        val response = api.comparePurchase(token, purchaseId)
+        if (response.isSuccessful) {
+            ApiResult.Success(response.body()!!)
+        } else {
+            ApiResult.Error("No se pudo comparar la compra (error ${response.code()})")
+        }
+    }
+
+    // ── Conversión entre el servidor y Room ─────────────
 
     private fun PriceComparisonItemDto.toEntity() = PriceComparisonEntity(
-        productName   = productName,
-        brand         = brand,
-        category      = category,
-        pricesJson    = gson.toJson(prices),
-        cheapestAt    = cheapestAt,
+        productName = productName,
+        brand = brand,
+        category = category,
+        pricesJson = gson.toJson(prices),
+        cheapestAt = cheapestAt,
         cheapestPrice = cheapestPrice,
-        maxSavings    = maxSavings,
-        savingsPct    = savingsPct
+        maxSavings = maxSavings,
+        savingsPct = savingsPct
     )
 
     private fun PriceComparisonEntity.toDto() = PriceComparisonItemDto(
-        productName   = productName,
-        brand         = brand,
-        category      = category,
-        prices        = gson.fromJson(pricesJson, pricesListType),
-        cheapestAt    = cheapestAt,
+        productName = productName,
+        brand = brand,
+        category = category,
+        prices = gson.fromJson(pricesJson, object : TypeToken<List<PriceEntryDto>>() {}.type),
+        cheapestAt = cheapestAt,
         cheapestPrice = cheapestPrice,
-        maxSavings    = maxSavings,
-        savingsPct    = savingsPct
+        maxSavings = maxSavings,
+        savingsPct = savingsPct
     )
 }

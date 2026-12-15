@@ -1,17 +1,17 @@
+// Compras: pide los datos al servidor y los guarda en Room.
+// Las pantallas siempre leen de Room, por eso también funcionan sin conexión.
 package com.undef.superahorroturina.data.repository
 
 import com.undef.superahorroturina.data.local.SessionDataStore
-import com.undef.superahorroturina.data.local.db.ProductEntity
 import com.undef.superahorroturina.data.local.db.ProductDao
 import com.undef.superahorroturina.data.local.db.PurchaseDao
-import com.undef.superahorroturina.data.local.db.PurchaseEntity
 import com.undef.superahorroturina.data.network.ApiService
-import com.undef.superahorroturina.data.network.dto.CreatePurchaseRequest
-import com.undef.superahorroturina.data.network.dto.PurchaseDto
-import com.undef.superahorroturina.data.network.dto.UpdatePurchaseRequest
-import com.undef.superahorroturina.model.Product
+import com.undef.superahorroturina.data.network.dto.PurchaseRequest
+import com.undef.superahorroturina.data.toDomain
+import com.undef.superahorroturina.data.toEntity
 import com.undef.superahorroturina.model.Purchase
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
@@ -25,113 +25,87 @@ class PurchaseRepository @Inject constructor(
     private val session: SessionDataStore,
     private val purchaseDao: PurchaseDao,
     private val productDao: ProductDao,
-    private val ticketPhotoRepository: TicketPhotoRepository
+    private val ticketRepository: TicketRepository
 ) {
+    // Todas las compras guardadas en Room, cada una con sus productos.
     fun getPurchasesFlow(): Flow<List<Purchase>> =
-        purchaseDao.getAll().map { entities -> entities.map { it.toDomain() } }
+        combine(purchaseDao.getAll(), productDao.getAll()) { purchases, products ->
+            purchases.map { purchase ->
+                purchase.toDomain(products.filter { it.purchaseId == purchase.id })
+            }
+        }
 
-    suspend fun refreshPurchases(): ApiResult<Unit> = runCatching {
+    // Una sola compra. Es null si no existe.
+    fun getPurchaseFlow(id: Int): Flow<Purchase?> =
+        getPurchasesFlow().map { purchases -> purchases.find { it.id == id } }
+
+    // Trae todas las compras del servidor y actualiza Room.
+    suspend fun refreshPurchases(): ApiResult<Unit> = apiCall {
         val token = session.bearerToken.first()
         val response = api.getPurchases(token)
         if (response.isSuccessful) {
             val dtos = response.body()!!
             purchaseDao.upsertAll(dtos.map { it.toEntity() })
-            dtos.forEach { dto ->
-                if (dto.products.isNotEmpty()) {
-                    productDao.upsertAll(dto.products.map { p ->
-                        ProductEntity(p.id, dto.id, p.code, p.name, p.description, p.price, p.quantity)
-                    })
-                }
-            }
+            purchaseDao.deleteNotIn(dtos.map { it.id })
+            productDao.replaceAll(dtos.flatMap { it.products }.map { it.toEntity() })
             ApiResult.Success(Unit)
         } else {
-            ApiResult.Error("Error al cargar compras: ${response.code()}")
+            ApiResult.Error("No se pudieron cargar las compras (error ${response.code()})")
         }
-    }.getOrElse { ApiResult.Error(it.message ?: "Error de conexión") }
+    }
 
-    suspend fun getPurchase(id: Int): ApiResult<Purchase> = runCatching {
+    // Trae una compra del servidor y la actualiza en Room.
+    suspend fun refreshPurchase(id: Int): ApiResult<Unit> = apiCall {
         val token = session.bearerToken.first()
         val response = api.getPurchase(token, id)
         if (response.isSuccessful) {
             val dto = response.body()!!
             purchaseDao.upsert(dto.toEntity())
-            productDao.upsertAll(dto.products.map { p ->
-                ProductEntity(p.id, id, p.code, p.name, p.description, p.price, p.quantity)
-            })
-            ApiResult.Success(dto.toDomain())
+            productDao.replaceForPurchase(id, dto.products.map { it.toEntity() })
+            ApiResult.Success(Unit)
         } else {
-            ApiResult.Error("Compra no encontrada")
+            ApiResult.Error("No se pudo cargar la compra (error ${response.code()})")
         }
-    }.getOrElse { ApiResult.Error(it.message ?: "Error de conexión") }
+    }
 
-    suspend fun createPurchase(supermarket: String, date: String, time: String): ApiResult<Purchase> = runCatching {
+    // Crea una compra y devuelve su id.
+    suspend fun createPurchase(supermarket: String, date: LocalDate, time: LocalTime): ApiResult<Int> = apiCall {
         val token = session.bearerToken.first()
-        val response = api.createPurchase(token, CreatePurchaseRequest(date, time, supermarket))
+        val request = PurchaseRequest(date.toString(), time.toString(), supermarket)
+        val response = api.createPurchase(token, request)
         if (response.isSuccessful) {
             val dto = response.body()!!
             purchaseDao.upsert(dto.toEntity())
-            ApiResult.Success(dto.toDomain())
+            ApiResult.Success(dto.id)
         } else {
-            ApiResult.Error("Error al crear compra: ${response.code()}")
+            ApiResult.Error("No se pudo crear la compra (error ${response.code()})")
         }
-    }.getOrElse { ApiResult.Error(it.message ?: "Error de conexión") }
+    }
 
-    suspend fun updatePurchase(id: Int, supermarket: String, date: String, time: String): ApiResult<Purchase> = runCatching {
+    // Modifica una compra y devuelve su id.
+    suspend fun updatePurchase(
+        id: Int, supermarket: String, date: LocalDate, time: LocalTime
+    ): ApiResult<Int> = apiCall {
         val token = session.bearerToken.first()
-        val response = api.updatePurchase(token, id, UpdatePurchaseRequest(date, time, supermarket))
+        val request = PurchaseRequest(date.toString(), time.toString(), supermarket)
+        val response = api.updatePurchase(token, id, request)
         if (response.isSuccessful) {
-            val dto = response.body()!!
-            purchaseDao.upsert(dto.toEntity())
-            ApiResult.Success(dto.toDomain())
+            purchaseDao.upsert(response.body()!!.toEntity())
+            ApiResult.Success(id)
         } else {
-            ApiResult.Error("Error al actualizar compra: ${response.code()}")
+            ApiResult.Error("No se pudo modificar la compra (error ${response.code()})")
         }
-    }.getOrElse { ApiResult.Error(it.message ?: "Error de conexión") }
+    }
 
-    suspend fun deletePurchase(id: Int): ApiResult<Unit> = runCatching {
+    suspend fun deletePurchase(id: Int): ApiResult<Unit> = apiCall {
         val token = session.bearerToken.first()
         val response = api.deletePurchase(token, id)
         if (response.isSuccessful) {
             purchaseDao.delete(id)
-            ticketPhotoRepository.deletePhotosForPurchase(id)
+            ticketRepository.deletePhotoFiles(id)
             ApiResult.Success(Unit)
         } else {
-            ApiResult.Error("Error al eliminar compra: ${response.code()}")
+            ApiResult.Error("No se pudo eliminar la compra (error ${response.code()})")
         }
-    }.getOrElse { ApiResult.Error(it.message ?: "Error de conexión") }
-
-    private fun PurchaseDto.toEntity() = PurchaseEntity(
-        id           = id,
-        purchaseDate = purchaseDate,
-        purchaseTime = purchaseTime,
-        supermarket  = supermarket,
-        total        = total,
-        productCount = maxOf(productCount, products.size)
-    )
-
-    private fun PurchaseEntity.toDomain() = Purchase(
-        id           = id,
-        date         = runCatching { LocalDate.parse(purchaseDate) }.getOrElse { LocalDate.now() },
-        time         = runCatching { LocalTime.parse(purchaseTime.take(5)) }.getOrElse { LocalTime.MIDNIGHT },
-        supermarket  = supermarket,
-        total        = total,
-        productCount = productCount,
-        products     = emptyList()
-    )
-
-    private fun PurchaseDto.toDomain(): Purchase {
-        val mappedProducts = products.map { p ->
-            Product(p.id, p.code, p.name, p.description, p.price, p.quantity)
-        }
-        val resolvedCount = maxOf(productCount, mappedProducts.size)
-        return Purchase(
-            id           = id,
-            date         = runCatching { LocalDate.parse(purchaseDate) }.getOrElse { LocalDate.now() },
-            time         = runCatching { LocalTime.parse(purchaseTime.take(5)) }.getOrElse { LocalTime.MIDNIGHT },
-            supermarket  = supermarket,
-            total        = total,
-            productCount = resolvedCount,
-            products     = mappedProducts
-        )
     }
 }

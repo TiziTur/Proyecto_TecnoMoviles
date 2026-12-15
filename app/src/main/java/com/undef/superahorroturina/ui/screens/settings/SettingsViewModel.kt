@@ -1,27 +1,31 @@
+// Lógica de la configuración: lee y guarda las preferencias en DataStore.
 package com.undef.superahorroturina.ui.screens.settings
 
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.work.*
+import com.undef.superahorroturina.data.local.BiometricCryptoManager
+import com.undef.superahorroturina.data.local.HistorySort
 import com.undef.superahorroturina.data.local.SessionDataStore
-import com.undef.superahorroturina.data.local.ThemeDataStore
-import com.undef.superahorroturina.ui.biometric.BiometricCryptoManager
+import com.undef.superahorroturina.data.local.SettingsDataStore
 import com.undef.superahorroturina.ui.state.SettingsUiState
 import com.undef.superahorroturina.workers.PriceAlertWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.util.concurrent.TimeUnit
 import javax.crypto.Cipher
 import javax.inject.Inject
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
-    private val themeDataStore: ThemeDataStore,
-    private val biometricCryptoManager: BiometricCryptoManager,
+    private val settingsDataStore: SettingsDataStore,
     private val sessionDataStore: SessionDataStore,
+    private val biometricCryptoManager: BiometricCryptoManager,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
 
@@ -29,71 +33,57 @@ class SettingsViewModel @Inject constructor(
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
 
     init {
-        viewModelScope.launch { themeDataStore.isDarkMode.collect { _uiState.value = _uiState.value.copy(darkMode = it) } }
-        viewModelScope.launch { themeDataStore.monthlyLimit.collect { _uiState.value = _uiState.value.copy(monthlyLimit = it) } }
-        viewModelScope.launch { themeDataStore.priceAlertsEnabled.collect { _uiState.value = _uiState.value.copy(priceAlerts = it) } }
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(biometricEnabled = biometricCryptoManager.isBiometricEnabled())
+            _uiState.value = SettingsUiState(
+                darkMode = settingsDataStore.isDarkMode.first(),
+                priceAlerts = settingsDataStore.priceAlertsEnabled.first(),
+                biometricEnabled = biometricCryptoManager.isBiometricEnabled(),
+                monthlyLimit = settingsDataStore.monthlyLimit.first().toInt().toString(),
+                historySort = settingsDataStore.historySort.first()
+            )
         }
     }
 
     fun onDarkModeChange(enabled: Boolean) {
-        _uiState.value = _uiState.value.copy(darkMode = enabled)
-        viewModelScope.launch { themeDataStore.setDarkMode(enabled) }
+        _uiState.update { it.copy(darkMode = enabled) }
+        viewModelScope.launch { settingsDataStore.setDarkMode(enabled) }
     }
 
-    fun onNotificationsChange(enabled: Boolean) {
-        _uiState.value = _uiState.value.copy(notifications = enabled)
-    }
-
+    // Prende o apaga la tarea diaria que busca productos más baratos.
     fun onPriceAlertsChange(enabled: Boolean) {
-        _uiState.value = _uiState.value.copy(priceAlerts = enabled)
-        viewModelScope.launch {
-            themeDataStore.setPriceAlertsEnabled(enabled)
-            if (enabled) {
-                WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-                    PriceAlertWorker.WORK_TAG,
-                    ExistingPeriodicWorkPolicy.KEEP,
-                    PeriodicWorkRequestBuilder<PriceAlertWorker>(1, TimeUnit.DAYS)
-                        .addTag(PriceAlertWorker.WORK_TAG)
-                        .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-                        .build()
-                )
-            } else {
-                WorkManager.getInstance(context).cancelUniqueWork(PriceAlertWorker.WORK_TAG)
-            }
-        }
+        _uiState.update { it.copy(priceAlerts = enabled) }
+        viewModelScope.launch { settingsDataStore.setPriceAlertsEnabled(enabled) }
+        if (enabled) PriceAlertWorker.start(context) else PriceAlertWorker.stop(context)
     }
 
-    fun onLanguageChange(language: String) { _uiState.value = _uiState.value.copy(language = language, languageExpanded = false) }
-    fun onLanguageExpandedChange(expanded: Boolean) { _uiState.value = _uiState.value.copy(languageExpanded = expanded) }
-    fun onSortChange(sort: String) { _uiState.value = _uiState.value.copy(selectedSort = sort) }
-    fun onMonthlyLimitChange(limit: Float) {
-        _uiState.value = _uiState.value.copy(monthlyLimit = limit)
-        viewModelScope.launch { themeDataStore.setMonthlyLimit(limit) }
+    fun onMonthlyLimitChange(value: String) {
+        val digits = value.filter { it.isDigit() }
+        _uiState.update { it.copy(monthlyLimit = digits) }
+        viewModelScope.launch { settingsDataStore.setMonthlyLimit(digits.toDoubleOrNull() ?: 0.0) }
     }
 
-    // Apagar no necesita huella: solo borra lo guardado.
-    fun onBiometricDisabled() {
-        viewModelScope.launch {
-            biometricCryptoManager.disableBiometricLogin()
-            _uiState.value = _uiState.value.copy(biometricEnabled = false)
-        }
+    fun onHistorySortChange(sort: HistorySort) {
+        _uiState.update { it.copy(historySort = sort) }
+        viewModelScope.launch { settingsDataStore.setHistorySort(sort) }
     }
 
-    // Prender necesita un Cipher autenticado por BiometricPrompt — la Composable se
-    // encarga de mostrar el prompt (necesita la Activity) y llama a estas dos
-    // funciones para preparar y luego confirmar el cifrado.
-    suspend fun prepareBiometricEnrollCipher(): Cipher? =
-        (biometricCryptoManager.createEncryptCipherResult() as? BiometricCryptoManager.CipherResult.Ready)?.cipher
+    // ── Huella ──────────────────────────────────────────
 
-    fun onBiometricEnrollConfirmed(cipher: Cipher) {
+    fun getEncryptCipher(): Cipher = biometricCryptoManager.getEncryptCipher()
+
+    // Se llama cuando la huella ya autorizó el cipher.
+    fun enableBiometric(cipher: Cipher) {
         viewModelScope.launch {
             val token = sessionDataStore.session.first().token
-            if (token.isNotBlank()) {
-                biometricCryptoManager.saveEncryptedToken(cipher, token)
-                _uiState.value = _uiState.value.copy(biometricEnabled = true)
-            }
+            biometricCryptoManager.saveEncryptedToken(cipher, token)
+            _uiState.update { it.copy(biometricEnabled = true) }
+        }
+    }
+
+    fun disableBiometric() {
+        viewModelScope.launch {
+            biometricCryptoManager.disableBiometricLogin()
+            _uiState.update { it.copy(biometricEnabled = false) }
         }
     }
 }

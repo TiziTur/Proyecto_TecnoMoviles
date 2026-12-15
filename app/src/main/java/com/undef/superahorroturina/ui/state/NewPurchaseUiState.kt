@@ -1,18 +1,14 @@
 package com.undef.superahorroturina.ui.state
 
-import com.undef.superahorroturina.model.Product
+import java.time.LocalDate
+import java.time.LocalTime
 
+// Datos que muestra el formulario de compra.
 data class NewPurchaseUiState(
     val supermarket: String = "",
-    val date: String = "",
-    val time: String = "",
-    val products: List<Product> = emptyList(),
-    val supermarketList: List<String> = emptyList(),
-    val dropdownExpanded: Boolean = false,
+    val date: LocalDate = LocalDate.now(),
+    val time: LocalTime = LocalTime.now().withSecond(0).withNano(0),
+    val supermarkets: List<String> = emptyList(), // opciones para elegir
     val isSaving: Boolean = false,
-    val saveError: String = "",
-    val savedPurchaseId: Int? = null   // ID de la compra recién creada, para navegar al detalle
-) {
-    // El total se calcula reactivamente desde los productos — no se almacena
-    val total: Double get() = products.sumOf { it.price * it.quantity }
-}
+    val error: String = ""
+)

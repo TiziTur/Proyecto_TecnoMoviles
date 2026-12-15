@@ -1,3 +1,4 @@
+// Tabla de supermercados.
 package com.undef.superahorroturina.data.local.db
 
 import androidx.room.Entity

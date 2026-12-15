@@ -1,5 +1,4 @@
-// Módulo Hilt que provee Retrofit y ApiService para inyección de dependencias.
-// BASE_URL apunta al backend desplegado en Railway — cambiar la URL cuando esté disponible.
+// Le enseña a Hilt cómo crear Retrofit y ApiService para hablar con el servidor.
 package com.undef.superahorroturina.di
 
 import com.undef.superahorroturina.data.network.ApiService
@@ -18,19 +17,20 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
 
-    // URL publica de Railway
+    // Dirección del backend en Railway
     private const val BASE_URL = "https://proyectotecnomoviles-production.up.railway.app/"
 
     @Provides
     @Singleton
     fun provideOkHttpClient(): OkHttpClient {
+        // Muestra cada pedido en el Logcat (ruta, código de respuesta y tiempo).
         val logging = HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BODY
+            level = HttpLoggingInterceptor.Level.BASIC
         }
         return OkHttpClient.Builder()
             .addInterceptor(logging)
             .connectTimeout(30, TimeUnit.SECONDS)
-            .readTimeout(120, TimeUnit.SECONDS)
+            .readTimeout(120, TimeUnit.SECONDS) // la lectura del ticket con IA puede tardar
             .build()
     }
 

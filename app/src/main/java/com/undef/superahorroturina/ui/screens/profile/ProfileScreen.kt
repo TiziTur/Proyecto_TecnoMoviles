@@ -1,231 +1,125 @@
+// Pantalla "Mi perfil": muestra los datos del usuario y permite modificarlos.
 package com.undef.superahorroturina.ui.screens.profile
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.undef.superahorroturina.R
-import com.undef.superahorroturina.ui.components.AppTopBar
-import com.undef.superahorroturina.ui.components.GradientDivider
-import com.undef.superahorroturina.ui.components.KlarityButton
-import com.undef.superahorroturina.ui.components.coloredShadow
-import com.undef.superahorroturina.ui.components.dotPatternBackground
-import com.undef.superahorroturina.ui.components.glowBorder
+import com.undef.superahorroturina.ui.components.*
+import com.undef.superahorroturina.ui.navigation.Routes
+import com.undef.superahorroturina.ui.state.ProfileUiState
 
 @Composable
-fun ProfileScreen(
-    onNavigateBack: () -> Unit,
-    viewModel: ProfileViewModel = hiltViewModel()
-) {
+fun ProfileScreen(onTabClick: (String) -> Unit, viewModel: ProfileViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val isDark   = isSystemInDarkTheme()
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            AppTopBar(
-                title    = stringResource(R.string.screen_profile),
-                showBack = true,
-                onBack   = onNavigateBack,
-                actions  = {
-                    IconButton(onClick = { viewModel.onToggleEditing() }) {
-                        Icon(
-                            imageVector = if (uiState.isEditing) Icons.Default.Check
-                                          else Icons.Default.Edit,
-                            contentDescription = stringResource(R.string.action_edit)
-                        )
-                    }
+    KlarityScreen(
+        title = stringResource(R.string.screen_profile),
+        actions = {
+            if (uiState.isEditing) {
+                IconButton(onClick = { viewModel.cancelEditing() }) {
+                    Icon(Icons.Default.Close, stringResource(R.string.action_cancel))
                 }
-            )
-        }
-    ) { padding ->
-        Box(
+            } else {
+                IconButton(onClick = { viewModel.startEditing() }) {
+                    Icon(Icons.Default.Edit, stringResource(R.string.action_edit))
+                }
+            }
+        },
+        bottomBar = { BottomBar(Routes.Profile.route, onTabClick) }
+    ) {
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .dotPatternBackground(
-                    dotColor  = if (isDark) Color.White.copy(alpha = 0.025f) else Color.Black.copy(alpha = 0.018f),
-                    dotRadius = 1.2f,
-                    spacing   = 22f
-                )
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(padding)
-                    .padding(horizontal = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Spacer(Modifier.height(8.dp))
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(24.dp))
-                        .coloredShadow(
-                            color        = MaterialTheme.colorScheme.primary,
-                            borderRadius = 24.dp,
-                            blurRadius   = 20.dp,
-                            offsetY      = 6.dp
-                        )
-                        .background(
-                            Brush.linearGradient(
-                                listOf(
-                                    MaterialTheme.colorScheme.primary,
-                                    MaterialTheme.colorScheme.secondary
-                                )
-                            )
-                        )
-                ) {
-                    Column(
-                        modifier            = Modifier
-                            .fillMaxWidth()
-                            .padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        val initials = buildString {
-                            if (uiState.firstName.isNotEmpty()) append(uiState.firstName.first().uppercaseChar())
-                            if (uiState.lastName.isNotEmpty())  append(uiState.lastName.first().uppercaseChar())
-                        }
-                        Box(
-                            modifier = Modifier
-                                .size(88.dp)
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.2f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text       = initials,
-                                style      = MaterialTheme.typography.headlineMedium,
-                                fontWeight = FontWeight.Bold,
-                                color      = Color.White
-                            )
-                        }
-                        Text(
-                            text       = "${uiState.firstName} ${uiState.lastName}",
-                            style      = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color      = Color.White
-                        )
-                        Text(
-                            text  = uiState.email,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White.copy(alpha = 0.75f)
-                        )
-                        if (uiState.isEditing) {
-                            TextButton(
-                                onClick = { /* TODO: intent galería */ },
-                                colors  = ButtonDefaults.textButtonColors(contentColor = Color.White.copy(alpha = 0.85f))
-                            ) {
-                                Icon(Icons.Default.CameraAlt, contentDescription = null,
-                                    modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text(stringResource(R.string.profile_change_photo))
-                            }
-                        }
-                    }
+            ProfileHeader(uiState)
+            KlarityCard {
+                // Los campos se pueden escribir solo mientras se está editando.
+                KlarityTextField(
+                    value = uiState.firstName,
+                    onValueChange = { viewModel.onFirstNameChange(it) },
+                    label = stringResource(R.string.field_first_name),
+                    icon = Icons.Default.Person,
+                    capitalization = KeyboardCapitalization.Words,
+                    enabled = uiState.isEditing
+                )
+                KlarityTextField(
+                    value = uiState.lastName,
+                    onValueChange = { viewModel.onLastNameChange(it) },
+                    label = stringResource(R.string.field_last_name),
+                    icon = Icons.Default.Person,
+                    capitalization = KeyboardCapitalization.Words,
+                    enabled = uiState.isEditing
+                )
+                KlarityTextField(
+                    value = uiState.email,
+                    onValueChange = { viewModel.onEmailChange(it) },
+                    label = stringResource(R.string.field_email),
+                    icon = Icons.Default.Email,
+                    keyboardType = KeyboardType.Email,
+                    enabled = uiState.isEditing
+                )
+                KlarityTextField(
+                    value = uiState.phone,
+                    onValueChange = { viewModel.onPhoneChange(it) },
+                    label = stringResource(R.string.field_phone),
+                    icon = Icons.Default.Phone,
+                    keyboardType = KeyboardType.Phone,
+                    enabled = uiState.isEditing
+                )
+                FormError(uiState.error)
+                if (uiState.isEditing) {
+                    KlarityButton(
+                        text = stringResource(R.string.action_save),
+                        onClick = { viewModel.save() },
+                        loading = uiState.isSaving
+                    )
                 }
-
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .coloredShadow(
-                            color        = MaterialTheme.colorScheme.secondary,
-                            borderRadius = 20.dp,
-                            blurRadius   = 12.dp,
-                            offsetY      = 3.dp
-                        )
-                        .glowBorder(cornerRadius = 20.dp, isDark = isDark),
-                    shape     = RoundedCornerShape(20.dp),
-                    colors    = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp, pressedElevation = 0.dp)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        GradientDivider(color = MaterialTheme.colorScheme.primary)
-
-                        OutlinedTextField(
-                            value          = uiState.firstName,
-                            onValueChange  = { viewModel.onFirstNameChange(it) },
-                            label          = { Text(stringResource(R.string.field_first_name)) },
-                            leadingIcon    = { Icon(Icons.Default.Person, contentDescription = null) },
-                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                            enabled        = uiState.isEditing,
-                            modifier       = Modifier.fillMaxWidth(),
-                            singleLine     = true,
-                            shape          = MaterialTheme.shapes.medium
-                        )
-                        OutlinedTextField(
-                            value          = uiState.lastName,
-                            onValueChange  = { viewModel.onLastNameChange(it) },
-                            label          = { Text(stringResource(R.string.field_last_name)) },
-                            leadingIcon    = { Icon(Icons.Default.Person, contentDescription = null) },
-                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                            enabled        = uiState.isEditing,
-                            modifier       = Modifier.fillMaxWidth(),
-                            singleLine     = true,
-                            shape          = MaterialTheme.shapes.medium
-                        )
-                        OutlinedTextField(
-                            value          = uiState.email,
-                            onValueChange  = { viewModel.onEmailChange(it) },
-                            label          = { Text(stringResource(R.string.field_email)) },
-                            leadingIcon    = { Icon(Icons.Default.Email, contentDescription = null) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                            enabled        = uiState.isEditing,
-                            modifier       = Modifier.fillMaxWidth(),
-                            singleLine     = true,
-                            shape          = MaterialTheme.shapes.medium
-                        )
-                        OutlinedTextField(
-                            value          = uiState.phone,
-                            onValueChange  = { viewModel.onPhoneChange(it) },
-                            label          = { Text(stringResource(R.string.field_phone)) },
-                            leadingIcon    = { Icon(Icons.Default.Phone, contentDescription = null) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                            enabled        = uiState.isEditing,
-                            modifier       = Modifier.fillMaxWidth(),
-                            singleLine     = true,
-                            shape          = MaterialTheme.shapes.medium
-                        )
-
-                        if (uiState.isEditing) {
-                            KlarityButton(
-                                text     = stringResource(R.string.action_save),
-                                onClick  = { viewModel.onSave() },
-                                loading  = uiState.isSaving,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                    }
-                }
-
-                Spacer(Modifier.height(32.dp))
             }
         }
+    }
+}
+
+// Tarjeta de arriba: círculo con las iniciales, nombre y correo.
+@Composable
+private fun ProfileHeader(uiState: ProfileUiState) {
+    val initials = uiState.firstName.take(1) + uiState.lastName.take(1)
+
+    GradientCard {
+        Box(
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .size(80.dp)
+                .background(Color.White.copy(alpha = 0.2f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(initials.uppercase(), style = MaterialTheme.typography.headlineMedium)
+        }
+        Text(
+            "${uiState.firstName} ${uiState.lastName}",
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+            style = MaterialTheme.typography.titleLarge
+        )
+        Text(uiState.email, modifier = Modifier.align(Alignment.CenterHorizontally))
     }
 }

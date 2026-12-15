@@ -1,15 +1,9 @@
-// Acá armo el grafo de navegación completo con NavHost de Compose Navigation.
-// Uso popUpTo con inclusive = true para limpiar el backstack en flujos de auth,
-// así el usuario no puede volver a Splash o Login con el botón atrás del sistema.
-// Los navArguments con NavType.IntType permiten pasar IDs entre pantallas de forma segura.
-// Las transiciones usan fadeIn/fadeOut + slideIn/slideOut para una experiencia fluida y profesional.
+// Mapa de navegación: qué pantalla se muestra en cada ruta y a dónde se puede ir desde ahí.
 package com.undef.superahorroturina.ui.navigation
 
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -18,234 +12,141 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.undef.superahorroturina.ui.screens.auth.LoginScreen
 import com.undef.superahorroturina.ui.screens.auth.RegisterScreen
+import com.undef.superahorroturina.ui.screens.chat.ChatScreen
 import com.undef.superahorroturina.ui.screens.history.HistoryScreen
 import com.undef.superahorroturina.ui.screens.home.HomeScreen
+import com.undef.superahorroturina.ui.screens.prices.PriceComparisonScreen
 import com.undef.superahorroturina.ui.screens.product.ProductFormScreen
 import com.undef.superahorroturina.ui.screens.profile.ProfileScreen
 import com.undef.superahorroturina.ui.screens.purchase.NewPurchaseScreen
+import com.undef.superahorroturina.ui.screens.purchase.PurchaseComparisonScreen
 import com.undef.superahorroturina.ui.screens.purchase.PurchaseDetailScreen
 import com.undef.superahorroturina.ui.screens.settings.SettingsScreen
 import com.undef.superahorroturina.ui.screens.splash.SplashScreen
 import com.undef.superahorroturina.ui.screens.stats.StatsScreen
-import com.undef.superahorroturina.ui.screens.chat.ChatScreen
-import com.undef.superahorroturina.ui.screens.prices.PriceComparisonScreen
-import com.undef.superahorroturina.ui.screens.purchase.PurchaseComparisonScreen
 
-// Duración estándar de las transiciones (ms)
-private const val NAV_ANIM_DURATION = 300
-
-// Entrar: desliza desde la derecha + fade in
-private val enterTransition = slideInHorizontally(
-    initialOffsetX = { fullWidth -> (fullWidth * 0.08f).toInt() },
-    animationSpec  = tween(NAV_ANIM_DURATION)
-) + fadeIn(animationSpec = tween(NAV_ANIM_DURATION))
-
-// Salir: desliza hacia la izquierda + fade out
-private val exitTransition = slideOutHorizontally(
-    targetOffsetX = { fullWidth -> -(fullWidth * 0.08f).toInt() },
-    animationSpec = tween(NAV_ANIM_DURATION)
-) + fadeOut(animationSpec = tween(NAV_ANIM_DURATION))
-
-// Pop enter: retorna desde la izquierda + fade in
-private val popEnterTransition = slideInHorizontally(
-    initialOffsetX = { fullWidth -> -(fullWidth * 0.08f).toInt() },
-    animationSpec  = tween(NAV_ANIM_DURATION)
-) + fadeIn(animationSpec = tween(NAV_ANIM_DURATION))
-
-// Pop exit: sale hacia la derecha + fade out
-private val popExitTransition = slideOutHorizontally(
-    targetOffsetX = { fullWidth -> (fullWidth * 0.08f).toInt() },
-    animationSpec = tween(NAV_ANIM_DURATION)
-) + fadeOut(animationSpec = tween(NAV_ANIM_DURATION))
-
+// openPrices = true cuando la app se abrió tocando una notificación de ahorro.
 @Composable
-fun NavGraph(navController: NavHostController) {
-    NavHost(
-        navController      = navController,
-        startDestination   = Routes.Splash.route,
-        enterTransition    = { enterTransition },
-        exitTransition     = { exitTransition },
-        popEnterTransition = { popEnterTransition },
-        popExitTransition  = { popExitTransition }
-    ) {
-        // ── Auth ─────────────────────────────────────────────────
-        composable(
-            route           = Routes.Splash.route,
-            enterTransition = { fadeIn(animationSpec = tween(400)) },
-            exitTransition  = { fadeOut(animationSpec = tween(400)) }
-        ) {
-            SplashScreen(
-                onNavigateToLogin = {
-                    navController.navigate(Routes.Login.route) {
-                        popUpTo(Routes.Splash.route) { inclusive = true }
-                    }
-                }
-            )
-        }
+fun NavGraph(navController: NavHostController, openPrices: Boolean) {
 
+    // Volver a la pantalla anterior.
+    val goBack: () -> Unit = { navController.popBackStack() }
+
+    // Ir a una pantalla borrando todas las anteriores.
+    // Así, después de entrar, el botón "atrás" no vuelve al login.
+    val startFrom: (String) -> Unit = { route ->
+        navController.navigate(route) {
+            popUpTo(navController.graph.id) { inclusive = true }
+        }
+    }
+    val goToLogin = { startFrom(Routes.Login.route) }
+    val goToHome = {
+        startFrom(Routes.Home.route)
+        if (openPrices) navController.navigate(Routes.PriceComparison.route)
+    }
+
+    // Cambiar de pestaña en la barra inferior. Todas quedan encima de Inicio.
+    val goToTab: (String) -> Unit = { route ->
+        navController.navigate(route) {
+            popUpTo(Routes.Home.route)
+            launchSingleTop = true
+        }
+    }
+
+    val goToPurchase: (Int) -> Unit = { id ->
+        navController.navigate(Routes.PurchaseDetail.createRoute(id))
+    }
+
+    // Datos que viajan en la ruta. Cada ViewModel los lee con SavedStateHandle.
+    val purchaseIdArgument = navArgument("purchaseId") { type = NavType.IntType }
+    val productIdArgument = navArgument("productId") { type = NavType.IntType }
+
+    NavHost(
+        navController = navController,
+        startDestination = Routes.Splash.route,
+        enterTransition = { fadeIn(tween(250)) },
+        exitTransition = { fadeOut(tween(250)) }
+    ) {
+        // ── Ingreso ─────────────────────────────────────
+        composable(Routes.Splash.route) {
+            SplashScreen(onLoggedIn = goToHome, onLoggedOut = goToLogin)
+        }
         composable(Routes.Login.route) {
             LoginScreen(
-                onLoginSuccess = {
-                    navController.navigate(Routes.Home.route) {
-                        popUpTo(Routes.Login.route) { inclusive = true }
-                    }
-                },
-                onNavigateToRegister = {
-                    navController.navigate(Routes.Register.route)
-                }
+                onLoginSuccess = goToHome,
+                onRegisterClick = { navController.navigate(Routes.Register.route) }
             )
         }
-
         composable(Routes.Register.route) {
-            RegisterScreen(
-                onRegisterSuccess = {
-                    navController.navigate(Routes.Home.route) {
-                        popUpTo(Routes.Login.route) { inclusive = true }
-                    }
-                },
-                onNavigateBack = { navController.popBackStack() }
-            )
+            RegisterScreen(onRegisterSuccess = goToHome, onBack = goBack)
         }
 
-        // ── Main ─────────────────────────────────────────────────
+        // ── Barra inferior ──────────────────────────────
         composable(Routes.Home.route) {
             HomeScreen(
-                onNavigateToNewPurchase = { navController.navigate(Routes.NewPurchase.route) },
-                onNavigateToPurchaseDetail = { id ->
-                    navController.navigate(Routes.PurchaseDetail.createRoute(id))
-                },
-                onNavigateToHistory = { navController.navigate(Routes.History.route) },
-                onNavigateToStats = { navController.navigate(Routes.Stats.route) },
-                onNavigateToProfile = { navController.navigate(Routes.Profile.route) },
-                onNavigateToSettings = { navController.navigate(Routes.Settings.route) },
-                onNavigateToChat = { navController.navigate(Routes.Chat.route) },
-                onNavigateToPriceComparison = { navController.navigate(Routes.PriceComparison.route) },
-                onLogout = {
-                    navController.navigate(Routes.Login.route) {
-                        popUpTo(Routes.Home.route) { inclusive = true }
-                    }
-                }
+                onTabClick = goToTab,
+                onNewPurchaseClick = { navController.navigate(Routes.NewPurchase.route) },
+                onPurchaseClick = goToPurchase,
+                onSettingsClick = { navController.navigate(Routes.Settings.route) },
+                onChatClick = { navController.navigate(Routes.Chat.route) },
+                onPricesClick = { navController.navigate(Routes.PriceComparison.route) },
+                onLogout = goToLogin
             )
         }
-
         composable(Routes.History.route) {
-            HistoryScreen(
-                onNavigateBack = { navController.popBackStack() },
-                onNavigateToPurchaseDetail = { id ->
-                    navController.navigate(Routes.PurchaseDetail.createRoute(id))
-                }
-            )
+            HistoryScreen(onTabClick = goToTab, onPurchaseClick = goToPurchase)
         }
-
         composable(Routes.Stats.route) {
-            StatsScreen(
-                onNavigateBack = { navController.popBackStack() }
-            )
+            StatsScreen(onTabClick = goToTab)
         }
-
         composable(Routes.Profile.route) {
-            ProfileScreen(
-                onNavigateBack = { navController.popBackStack() }
-            )
+            ProfileScreen(onTabClick = goToTab)
         }
 
-        composable(Routes.Settings.route) {
-            SettingsScreen(
-                onNavigateBack = { navController.popBackStack() }
-            )
-        }
+        // ── Menú ────────────────────────────────────────
+        composable(Routes.Settings.route) { SettingsScreen(onBack = goBack) }
+        composable(Routes.Chat.route) { ChatScreen(onBack = goBack) }
+        composable(Routes.PriceComparison.route) { PriceComparisonScreen(onBack = goBack) }
 
-        // ── Purchase ─────────────────────────────────────────────
+        // ── Compras ─────────────────────────────────────
         composable(Routes.NewPurchase.route) {
             NewPurchaseScreen(
-                purchaseId = null,
-                onNavigateBack = { navController.popBackStack() },
-                onNavigateToPurchaseDetail = { newId ->
-                    // Al crear una compra nueva, ir directo al detalle para agregar productos
-                    navController.navigate(Routes.PurchaseDetail.createRoute(newId)) {
+                onBack = goBack,
+                onSaved = { id ->
+                    // Va al detalle de la compra nueva y saca el formulario del medio.
+                    navController.navigate(Routes.PurchaseDetail.createRoute(id)) {
                         popUpTo(Routes.NewPurchase.route) { inclusive = true }
                     }
                 }
             )
         }
-
-        composable(
-            route = Routes.EditPurchase.route,
-            arguments = listOf(navArgument("purchaseId") { type = NavType.IntType })
-        ) { backStack ->
-            val purchaseId = backStack.arguments?.getInt("purchaseId")
-            NewPurchaseScreen(
-                purchaseId = purchaseId,
-                onNavigateBack = { navController.popBackStack() }
-            )
+        composable(Routes.EditPurchase.route, arguments = listOf(purchaseIdArgument)) {
+            NewPurchaseScreen(onBack = goBack, onSaved = { goBack() })
         }
-
-        composable(
-            route = Routes.PurchaseDetail.route,
-            arguments = listOf(navArgument("purchaseId") { type = NavType.IntType })
-        ) { backStack ->
-            val purchaseId = backStack.arguments?.getInt("purchaseId") ?: 1
+        composable(Routes.PurchaseDetail.route, arguments = listOf(purchaseIdArgument)) {
             PurchaseDetailScreen(
-                purchaseId = purchaseId,
-                onNavigateBack = { navController.popBackStack() },
-                onNavigateToEdit = { id ->
-                    navController.navigate(Routes.EditPurchase.createRoute(id))
-                },
-                onNavigateToAddProduct = { id ->
-                    navController.navigate(Routes.NewProduct.createRoute(id))
-                },
-                onNavigateToEditProduct = { purchId, prodId ->
-                    navController.navigate(Routes.EditProduct.createRoute(purchId, prodId))
-                },
-                onNavigateToPurchaseComparison = { id ->
-                    navController.navigate(Routes.PurchaseComparison.createRoute(id))
+                onBack = goBack,
+                onEditClick = { id -> navController.navigate(Routes.EditPurchase.createRoute(id)) },
+                onCompareClick = { id -> navController.navigate(Routes.PurchaseComparison.createRoute(id)) },
+                onAddProductClick = { id -> navController.navigate(Routes.NewProduct.createRoute(id)) },
+                onEditProductClick = { id, productId ->
+                    navController.navigate(Routes.EditProduct.createRoute(id, productId))
                 }
             )
         }
-
-        // ── AI features ──────────────────────────────────────────
-        composable(Routes.Chat.route) {
-            ChatScreen(onNavigateBack = { navController.popBackStack() })
+        composable(Routes.PurchaseComparison.route, arguments = listOf(purchaseIdArgument)) {
+            PurchaseComparisonScreen(onBack = goBack)
         }
 
-        composable(Routes.PriceComparison.route) {
-            PriceComparisonScreen(onNavigateBack = { navController.popBackStack() })
+        // ── Productos ───────────────────────────────────
+        composable(Routes.NewProduct.route, arguments = listOf(purchaseIdArgument)) {
+            ProductFormScreen(onBack = goBack)
         }
-
         composable(
-            route = Routes.PurchaseComparison.route,
-            arguments = listOf(navArgument("purchaseId") { type = NavType.IntType })
+            Routes.EditProduct.route,
+            arguments = listOf(purchaseIdArgument, productIdArgument)
         ) {
-            PurchaseComparisonScreen(onNavigateBack = { navController.popBackStack() })
-        }
-
-        // ── Product ──────────────────────────────────────────────
-        composable(
-            route = Routes.NewProduct.route,
-            arguments = listOf(navArgument("purchaseId") { type = NavType.IntType })
-        ) { backStack ->
-            val purchaseId = backStack.arguments?.getInt("purchaseId") ?: 0
-            ProductFormScreen(
-                purchaseId = purchaseId,
-                productId = null,
-                onNavigateBack = { navController.popBackStack() }
-            )
-        }
-
-        composable(
-            route = Routes.EditProduct.route,
-            arguments = listOf(
-                navArgument("purchaseId") { type = NavType.IntType },
-                navArgument("productId") { type = NavType.IntType }
-            )
-        ) { backStack ->
-            val purchaseId = backStack.arguments?.getInt("purchaseId") ?: 0
-            val productId  = backStack.arguments?.getInt("productId")
-            ProductFormScreen(
-                purchaseId = purchaseId,
-                productId = productId,
-                onNavigateBack = { navController.popBackStack() }
-            )
+            ProductFormScreen(onBack = goBack)
         }
     }
 }

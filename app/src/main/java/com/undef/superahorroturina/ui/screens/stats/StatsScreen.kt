@@ -1,111 +1,75 @@
-// Pantalla de estadísticas conectada al StatsViewModel (datos reales del backend).
-// Organizada en 4 pestañas: General, Presupuesto, Supermercados y Productos.
+// Pantalla de estadísticas. Tiene 4 pestañas y cada una está en su propio archivo.
 package com.undef.superahorroturina.ui.screens.stats
 
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.undef.superahorroturina.R
-import com.undef.superahorroturina.ui.components.AppTopBar
-import com.undef.superahorroturina.ui.components.dotPatternBackground
+import com.undef.superahorroturina.ui.components.BottomBar
+import com.undef.superahorroturina.ui.components.EmptyContent
+import com.undef.superahorroturina.ui.components.KlarityScreen
+import com.undef.superahorroturina.ui.components.LoadingContent
+import com.undef.superahorroturina.ui.navigation.Routes
 
 @Composable
-fun StatsScreen(
-    onNavigateBack: () -> Unit,
-    viewModel: StatsViewModel = hiltViewModel()
-) {
-    val uiState     = viewModel.uiState.collectAsStateWithLifecycle().value
-    val isDark      = isSystemInDarkTheme()
-    val moneyFormat = remember { java.text.NumberFormat.getNumberInstance(java.util.Locale("es", "AR")) }
-
-    val chartColors = listOf(
-        Color(0xFF3B82F6), Color(0xFF06B6D4), Color(0xFF10B981),
-        Color(0xFFF59E0B), Color(0xFFEF4444), Color(0xFF8B5CF6)
-    )
-
+fun StatsScreen(onTabClick: (String) -> Unit, viewModel: StatsViewModel = hiltViewModel()) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var selectedTab by remember { mutableIntStateOf(0) }
-    val tabTitles = listOf(
+    val tabs = listOf(
         stringResource(R.string.stats_tab_general),
         stringResource(R.string.stats_tab_budget),
         stringResource(R.string.stats_tab_supermarkets),
         stringResource(R.string.stats_tab_products)
     )
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            AppTopBar(
-                title = stringResource(R.string.screen_stats),
-                showBack = true,
-                onBack = onNavigateBack
-            )
+    KlarityScreen(
+        title = stringResource(R.string.screen_stats),
+        bottomBar = { BottomBar(Routes.Stats.route, onTabClick) }
+    ) {
+        if (uiState.isLoading) {
+            LoadingContent()
+            return@KlarityScreen
         }
-    ) { padding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .dotPatternBackground(
-                    dotColor  = if (isDark) Color.White.copy(alpha = 0.025f) else Color.Black.copy(alpha = 0.018f),
-                    dotRadius = 1.2f,
-                    spacing   = 22f
-                )
-        ) {
-            if (uiState.isLoading) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+        if (uiState.totalAllTime == 0.0) {
+            EmptyContent(Icons.Default.BarChart, stringResource(R.string.stats_empty))
+            return@KlarityScreen
+        }
+
+        Column {
+            ScrollableTabRow(selectedTab, containerColor = Color.Transparent, edgePadding = 8.dp) {
+                tabs.forEachIndexed { index, title ->
+                    Tab(
+                        selected = index == selectedTab,
+                        onClick = { selectedTab = index },
+                        text = { Text(title) }
+                    )
                 }
-                return@Scaffold
             }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-            ) {
-                TabRow(
-                    selectedTabIndex = selectedTab,
-                    containerColor = MaterialTheme.colorScheme.background
+            // key: al cambiar de pestaña se arma de nuevo y los gráficos se animan otra vez.
+            key(selectedTab) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    tabTitles.forEachIndexed { index, title ->
-                        Tab(
-                            selected = selectedTab == index,
-                            onClick = { selectedTab = index },
-                            text = {
-                                Text(
-                                    text = title,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    maxLines = 1,
-                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                                )
-                            }
-                        )
+                    when (selectedTab) {
+                        0 -> StatsGeneralTab(uiState)
+                        1 -> StatsBudgetTab(uiState)
+                        2 -> StatsSupermarketsTab(uiState)
+                        3 -> StatsProductsTab(uiState)
                     }
-                }
-
-                when (selectedTab) {
-                    0 -> StatsGeneralTab(uiState, moneyFormat, chartColors, isDark)
-                    1 -> StatsBudgetTab(uiState, moneyFormat, isDark)
-                    2 -> StatsSupermarketsTab(uiState, moneyFormat, chartColors, isDark)
-                    3 -> StatsProductsTab(uiState, moneyFormat, chartColors, isDark)
                 }
             }
         }

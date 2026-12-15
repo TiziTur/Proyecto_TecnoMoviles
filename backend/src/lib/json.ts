@@ -24,8 +24,6 @@ export function toProductJson(row: any) {
   };
 }
 
-// "products" solo se pasa en el detalle de una compra.
-// En el listado alcanza con la cantidad (product_count), que ya viene contada en la consulta.
 export function toPurchaseJson(row: any, products: any[] = []) {
   return {
     id: row.id,
@@ -33,7 +31,7 @@ export function toPurchaseJson(row: any, products: any[] = []) {
     purchase_time: row.purchase_time.substring(0, 5),             // "14:25"
     supermarket: row.supermarket,
     total: parseFloat(row.total),
-    product_count: products.length || parseInt(row.product_count ?? '0'),
+    product_count: products.length,
     products: products.map(toProductJson)
   };
 }

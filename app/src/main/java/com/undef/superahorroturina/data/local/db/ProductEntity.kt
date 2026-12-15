@@ -1,3 +1,4 @@
+// Tabla de productos. Si se borra una compra, sus productos se borran solos (CASCADE).
 package com.undef.superahorroturina.data.local.db
 
 import androidx.room.Entity

@@ -1,3 +1,4 @@
+// Le enseña a Hilt cómo crear la base de datos y sus DAOs.
 package com.undef.superahorroturina.di
 
 import android.content.Context

@@ -1,19 +1,15 @@
+// Productos de una compra: agregar, editar y eliminar.
+// Después de cada cambio en el servidor se actualiza Room.
 package com.undef.superahorroturina.data.repository
 
 import com.undef.superahorroturina.data.local.SessionDataStore
 import com.undef.superahorroturina.data.local.db.ProductDao
-import com.undef.superahorroturina.data.local.db.ProductEntity
 import com.undef.superahorroturina.data.network.ApiService
-import com.undef.superahorroturina.data.network.dto.CreateProductRequest
-import com.undef.superahorroturina.data.network.dto.MatchSeedItemDto
-import com.undef.superahorroturina.data.network.dto.MatchSeedRequest
-import com.undef.superahorroturina.data.network.dto.SeedMatchResultDto
-import com.undef.superahorroturina.data.network.dto.SeedSearchResultDto
-import com.undef.superahorroturina.data.network.dto.UpdateProductRequest
+import com.undef.superahorroturina.data.network.dto.ProductRequest
+import com.undef.superahorroturina.data.toDomain
+import com.undef.superahorroturina.data.toEntity
 import com.undef.superahorroturina.model.Product
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -23,100 +19,38 @@ class ProductRepository @Inject constructor(
     private val session: SessionDataStore,
     private val productDao: ProductDao
 ) {
-    // Room es la fuente de verdad para la UI — refreshProducts() solo actualiza el caché,
-    // nunca devuelve los productos directamente (mismo patrón que PurchaseRepository).
-    fun getProductsFlow(purchaseId: Int): Flow<List<Product>> =
-        productDao.getByPurchaseId(purchaseId).map { entities ->
-            entities.map { Product(it.id, it.code, it.name, it.description, it.price, it.quantity) }
-        }
+    suspend fun getProduct(id: Int): Product? = productDao.getById(id)?.toDomain()
 
-    suspend fun refreshProducts(purchaseId: Int): ApiResult<Unit> = runCatching {
+    suspend fun createProduct(purchaseId: Int, product: ProductRequest): ApiResult<Unit> = apiCall {
         val token = session.bearerToken.first()
-        val response = api.getProducts(token, purchaseId)
+        val response = api.createProduct(token, purchaseId, product)
         if (response.isSuccessful) {
-            val dtos = response.body()!!
-            productDao.upsertAll(dtos.map { p ->
-                ProductEntity(p.id, purchaseId, p.code, p.name, p.description, p.price, p.quantity, p.category, p.seedProductName)
-            })
+            productDao.upsert(response.body()!!.toEntity())
             ApiResult.Success(Unit)
         } else {
-            ApiResult.Error("Error al cargar productos: ${response.code()}")
+            ApiResult.Error("No se pudo agregar el producto (error ${response.code()})")
         }
-    }.getOrElse { ApiResult.Error(it.message ?: "Error de conexión") }
+    }
 
-    suspend fun createProduct(
-        purchaseId: Int, code: String, name: String,
-        description: String, price: Double, quantity: Int,
-        category: String = "", seedProductName: String? = null
-    ): ApiResult<Product> = runCatching {
+    suspend fun updateProduct(purchaseId: Int, productId: Int, product: ProductRequest): ApiResult<Unit> = apiCall {
         val token = session.bearerToken.first()
-        val response = api.createProduct(
-            token, purchaseId,
-            CreateProductRequest(code, name, description, price, quantity, category, seedProductName)
-        )
+        val response = api.updateProduct(token, purchaseId, productId, product)
         if (response.isSuccessful) {
-            val p = response.body()!!
-            val product = Product(p.id, p.code, p.name, p.description, p.price, p.quantity)
-            productDao.upsert(ProductEntity(p.id, purchaseId, p.code, p.name, p.description, p.price, p.quantity, p.category, p.seedProductName))
-            ApiResult.Success(product)
+            productDao.upsert(response.body()!!.toEntity())
+            ApiResult.Success(Unit)
         } else {
-            ApiResult.Error("Error al crear producto: ${response.code()}")
+            ApiResult.Error("No se pudo modificar el producto (error ${response.code()})")
         }
-    }.getOrElse { ApiResult.Error(it.message ?: "Error de conexión") }
+    }
 
-    suspend fun updateProduct(
-        purchaseId: Int, productId: Int, code: String, name: String,
-        description: String, price: Double, quantity: Int
-    ): ApiResult<Product> = runCatching {
-        val token = session.bearerToken.first()
-        val response = api.updateProduct(
-            token, purchaseId, productId,
-            UpdateProductRequest(code, name, description, price, quantity)
-        )
-        if (response.isSuccessful) {
-            val p = response.body()!!
-            val product = Product(p.id, p.code, p.name, p.description, p.price, p.quantity)
-            productDao.upsert(ProductEntity(p.id, purchaseId, p.code, p.name, p.description, p.price, p.quantity, p.category, p.seedProductName))
-            ApiResult.Success(product)
-        } else {
-            ApiResult.Error("Error al actualizar producto: ${response.code()}")
-        }
-    }.getOrElse { ApiResult.Error(it.message ?: "Error de conexión") }
-
-    suspend fun deleteProduct(purchaseId: Int, productId: Int): ApiResult<Unit> = runCatching {
+    suspend fun deleteProduct(purchaseId: Int, productId: Int): ApiResult<Unit> = apiCall {
         val token = session.bearerToken.first()
         val response = api.deleteProduct(token, purchaseId, productId)
         if (response.isSuccessful) {
             productDao.delete(productId)
             ApiResult.Success(Unit)
         } else {
-            ApiResult.Error("Error al eliminar producto: ${response.code()}")
+            ApiResult.Error("No se pudo eliminar el producto (error ${response.code()})")
         }
-    }.getOrElse { ApiResult.Error(it.message ?: "Error de conexión") }
-
-    suspend fun getLocalProductsForPurchase(purchaseId: Int): List<Product> =
-        getProductsFlow(purchaseId).first()
-
-    // ── Matching contra la seed ──────────────────────────────────
-    suspend fun matchSeed(names: List<String>): ApiResult<List<SeedMatchResultDto>> = runCatching {
-        val token = session.bearerToken.first()
-        val response = api.matchSeedProducts(token, MatchSeedRequest(names.map { MatchSeedItemDto(it) }))
-        if (response.isSuccessful) {
-            val matches: List<SeedMatchResultDto> = response.body()?.matches ?: emptyList()
-            ApiResult.Success(matches)
-        } else {
-            ApiResult.Error("Error al vincular productos: ${response.code()}")
-        }
-    }.getOrElse { ApiResult.Error(it.message ?: "Error de conexión") }
-
-    suspend fun searchSeedProducts(query: String): ApiResult<List<SeedSearchResultDto>> = runCatching {
-        val token = session.bearerToken.first()
-        val response = api.searchSeedProducts(token, query)
-        if (response.isSuccessful) {
-            val results: List<SeedSearchResultDto> = response.body() ?: emptyList()
-            ApiResult.Success(results)
-        } else {
-            ApiResult.Error("Error al buscar productos: ${response.code()}")
-        }
-    }.getOrElse { ApiResult.Error(it.message ?: "Error de conexión") }
+    }
 }

@@ -1,7 +1,5 @@
-// PriceAlertWorker.kt — Worker de WorkManager que corre diariamente.
-// Consulta el endpoint de comparativa de precios y lanza una notificación
-// si encuentra productos donde el usuario podría ahorrar significativamente.
-// Se inyecta con HiltWorker para acceder a ApiService y SessionDataStore.
+// Tarea en segundo plano que corre una vez por día.
+// Busca productos más baratos en otro supermercado y, si encuentra, muestra una notificación.
 package com.undef.superahorroturina.workers
 
 import android.app.NotificationChannel
@@ -11,99 +9,92 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.hilt.work.HiltWorker
+import androidx.work.Constraints
 import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.undef.superahorroturina.MainActivity
 import com.undef.superahorroturina.R
-import com.undef.superahorroturina.data.local.SessionDataStore
-import com.undef.superahorroturina.data.network.ApiService
+import com.undef.superahorroturina.data.network.dto.PriceComparisonItemDto
+import com.undef.superahorroturina.data.repository.ApiResult
+import com.undef.superahorroturina.data.repository.PriceComparisonRepository
+import com.undef.superahorroturina.model.PriceFilters
+import com.undef.superahorroturina.util.toTitleCase
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
-import kotlinx.coroutines.flow.first
+import java.util.concurrent.TimeUnit
 
 @HiltWorker
 class PriceAlertWorker @AssistedInject constructor(
-    @Assisted appContext: Context,
-    @Assisted workerParams: WorkerParameters,
-    private val api: ApiService,
-    private val session: SessionDataStore
-) : CoroutineWorker(appContext, workerParams) {
+    @Assisted private val context: Context,
+    @Assisted params: WorkerParameters,
+    private val repository: PriceComparisonRepository
+) : CoroutineWorker(context, params) {
 
-    companion object {
-        const val CHANNEL_ID   = "price_alerts"
-        const val CHANNEL_NAME = "Alertas de precios"
-        const val WORK_TAG     = "price_alert_daily"
-        // Solo notificar si el ahorro es mayor a este % del precio
-        private const val MIN_SAVINGS_PCT = 10
-    }
-
+    // Lo que hace la tarea cada vez que se ejecuta.
     override suspend fun doWork(): Result {
-        return try {
-            val token = session.bearerToken.first()
-            // Si no hay sesión, no hacer nada
-            if (token == "Bearer ") return Result.success()
-
-            val response = api.getPriceComparisons(token)
-            if (!response.isSuccessful) return Result.retry()
-
-            val comparisons = response.body()?.comparisons ?: emptyList()
-
-            // Filtrar productos con ahorro significativo
-            val goodDeals = comparisons.filter { it.savingsPct >= MIN_SAVINGS_PCT }
-
-            if (goodDeals.isNotEmpty()) {
-                val topDeal = goodDeals.first()
-                val message = if (goodDeals.size == 1) {
-                    "${topDeal.productName} es ${topDeal.savingsPct}% más barato en ${topDeal.cheapestAt.replaceFirstChar { it.uppercaseChar() }}"
-                } else {
-                    "${topDeal.productName} y ${goodDeals.size - 1} producto(s) más están más baratos en otros supermercados"
-                }
-                showNotification(
-                    title   = "💰 Oportunidades de ahorro",
-                    message = message
-                )
-            }
-
-            Result.success()
-        } catch (e: Exception) {
-            Result.retry()
+        val result = repository.getComparisons(PriceFilters(), offset = 0)
+        if (result is ApiResult.Success) {
+            val bestDeal = result.data.comparisons.maxByOrNull { it.savingsPct }
+            if (bestDeal != null && bestDeal.savingsPct >= MIN_SAVINGS_PCT) showNotification(bestDeal)
         }
+        return Result.success()
     }
 
-    private fun showNotification(title: String, message: String) {
-        val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE)
-                as NotificationManager
+    private fun showNotification(deal: PriceComparisonItemDto) {
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-        // Crear el canal (Android 8+, idempotente)
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            CHANNEL_NAME,
-            NotificationManager.IMPORTANCE_DEFAULT
-        ).apply {
-            description = "Alertas cuando un producto está más barato en otro supermercado"
-        }
-        manager.createNotificationChannel(channel)
-
-        // Intent para abrir la comparativa al tocar la notificación
-        val intent = Intent(applicationContext, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-            putExtra("navigate_to", "price_comparison")
-        }
-        val pendingIntent = PendingIntent.getActivity(
-            applicationContext, 0, intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        // Desde Android 8 toda notificación pertenece a un canal.
+        manager.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_ID, context.getString(R.string.alert_channel), NotificationManager.IMPORTANCE_DEFAULT
+            )
         )
 
-        val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle(title)
+        // Al tocar la notificación se abre la app en la comparativa de precios.
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            putExtra(MainActivity.EXTRA_OPEN_PRICES, true)
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val message = context.getString(
+            R.string.alert_message, deal.productName, deal.savingsPct, deal.cheapestAt.toTitleCase()
+        )
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_klarity_logo)
+            .setContentTitle(context.getString(R.string.alert_title))
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
             .build()
+        manager.notify(NOTIFICATION_ID, notification)
+    }
 
-        manager.notify(1001, notification)
+    companion object {
+        private const val WORK_NAME = "price_alert_daily"
+        private const val CHANNEL_ID = "price_alerts"
+        private const val NOTIFICATION_ID = 1
+        private const val MIN_SAVINGS_PCT = 10 // avisa solo si se ahorra al menos este porcentaje
+
+        // Programa la tarea: una vez por día y solo con internet.
+        fun start(context: Context) {
+            val onlyWithInternet = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+            val request = PeriodicWorkRequestBuilder<PriceAlertWorker>(1, TimeUnit.DAYS)
+                .setConstraints(onlyWithInternet)
+                .build()
+            WorkManager.getInstance(context)
+                .enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
+        }
+
+        fun stop(context: Context) {
+            WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
+        }
     }
 }

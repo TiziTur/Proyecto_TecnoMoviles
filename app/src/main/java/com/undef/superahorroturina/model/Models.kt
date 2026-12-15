@@ -1,63 +1,50 @@
-// Acá defino los modelos de datos de la app. Uso data classes porque Kotlin genera
-// equals, hashCode y copy gratis — lo vimos en clase y acá se nota la diferencia con Java.
+// Modelos de la app: los datos con los que trabajan las pantallas.
 package com.undef.superahorroturina.model
 
 import java.time.LocalDate
 import java.time.LocalTime
 
-// Representa al usuario logueado. Por ahora solo guardo lo básico; si después
-// agrego foto de perfil lo tengo contemplado con avatarUrl nullable.
-data class User(
-    val id: Int,
-    val firstName: String,
-    val lastName: String,
-    val email: String,
-    val phone: String = "",
-    val avatarUrl: String? = null
-)
-
-// Una compra tiene fecha, hora, supermercado y lista de productos.
-// El ticketImageUri es para la feature de adjuntar foto del ticket (por ahora null en todos los mocks).
+// Una compra con sus productos.
 data class Purchase(
     val id: Int,
     val date: LocalDate,
     val time: LocalTime,
     val supermarket: String,
     val total: Double,
-    val products: List<Product> = emptyList(),
-    val productCount: Int = 0,       // viene del backend en el listado (sin cargar productos completos)
-    val ticketImageUri: String? = null
-) {
-    // Prioridad: lista de productos cargada > productCount del backend
-    // Nunca muestra 0 si productCount > 0 aunque products esté vacío (listado sin detalle)
-    val displayProductCount: Int get() = when {
-        products.isNotEmpty() -> products.size
-        productCount > 0      -> productCount
-        else                  -> 0
-    }
-}
+    val products: List<Product> = emptyList()
+)
 
-// Producto individual dentro de una compra. El código EAN es el de barras del super.
+// Un producto de una compra. El precio es por unidad.
 data class Product(
     val id: Int,
     val code: String,
     val name: String,
     val description: String,
     val price: Double,
-    val quantity: Int = 1
+    val quantity: Int = 1,
+    val category: String = ""
 )
 
-// StatSummary es una clase genérica que uso para los gráficos: label = nombre, amount = valor.
-// La reutilizo para gastos por mes, por supermercado y para los top products.
+// Un dato para los gráficos: un nombre y un monto.
 data class StatSummary(
     val label: String,
     val amount: Double
 )
 
-// Representa el cambio de precio de un producto entre su primera y última compra registrada.
+// Un producto que aumentó entre la primera y la última vez que se compró.
 data class PriceChange(
     val productName: String,
     val oldPrice: Double,
     val newPrice: Double,
     val pctChange: Double
+)
+
+// Filtros de la comparativa de precios. Vacío = sin filtrar.
+data class PriceFilters(
+    val query: String = "",
+    val category: String = "",
+    val brand: String = "",
+    val minPrice: String = "",
+    val maxPrice: String = "",
+    val sort: String = "" // "price_asc", "price_desc" o vacío
 )

@@ -1,7 +1,7 @@
+// Tema de la app: aplica los colores, las letras y las formas a todas las pantallas.
 package com.undef.superahorroturina.ui.theme
 
 import android.app.Activity
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -14,97 +14,83 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 
 private val LightColorScheme = lightColorScheme(
-    primary              = Blue500,
-    onPrimary            = LightSurface,
-    primaryContainer     = BlueSoft,
-    onPrimaryContainer   = Blue600,
-    secondary            = Cyan500,
-    onSecondary          = LightSurface,
-    secondaryContainer   = CyanSoft,
-    onSecondaryContainer = Cyan500,
-    tertiary             = Green500,
-    onTertiary           = LightSurface,
-    tertiaryContainer    = Color_GreenSoft,
-    onTertiaryContainer  = Green500,
-    background           = LightBackground,
-    onBackground         = LightText,
-    surface              = LightSurface,
-    onSurface            = LightText,
-    surfaceVariant       = LightBackground2,
-    onSurfaceVariant     = LightText2,
-    surfaceContainer     = LightSurface2,
-    surfaceContainerHigh = LightBackground2,
-    outline              = LightBorder,
-    outlineVariant       = LightBorder,
-    error                = Red500,
-    onError              = LightSurface,
-    errorContainer       = Color_RedSoft,
-    onErrorContainer     = Red500,
-    inverseSurface       = LightText,
-    inverseOnSurface     = LightSurface,
-    inversePrimary       = BlueSoft,
+    primary = Blue600,
+    onPrimary = LightSurface,
+    primaryContainer = BlueSoft,
+    onPrimaryContainer = Blue600,
+    secondary = Cyan700,
+    onSecondary = LightSurface,
+    secondaryContainer = CyanSoft,
+    onSecondaryContainer = Cyan700,
+    background = LightBackground,
+    onBackground = LightText,
+    surface = LightSurface,
+    onSurface = LightText,
+    surfaceVariant = LightSurfaceVariant,
+    onSurfaceVariant = LightTextSoft,
+    surfaceContainerLow = LightSurface,
+    surfaceContainer = LightSurface,
+    surfaceContainerHigh = LightSurface,
+    surfaceContainerHighest = LightSurfaceVariant,
+    outline = LightBorder,
+    outlineVariant = LightBorder,
+    error = Red600,
+    onError = LightSurface,
+    errorContainer = RedSoft,
+    onErrorContainer = Red600
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary              = Blue400,
-    onPrimary            = DarkBackground,
-    primaryContainer     = BlueDark,
-    onPrimaryContainer   = Blue400,
-    secondary            = Cyan400,
-    onSecondary          = DarkBackground,
-    secondaryContainer   = CyanDark,
+    primary = Blue400,
+    onPrimary = DarkBackground,
+    primaryContainer = BlueDark,
+    onPrimaryContainer = Blue400,
+    secondary = Cyan400,
+    onSecondary = DarkBackground,
+    secondaryContainer = CyanDark,
     onSecondaryContainer = Cyan400,
-    tertiary             = Green400,
-    onTertiary           = DarkBackground,
-    tertiaryContainer    = Color_GreenDark,
-    onTertiaryContainer  = Green400,
-    background           = DarkBackground,
-    onBackground         = DarkText,
-    surface              = DarkSurface,
-    onSurface            = DarkText,
-    surfaceVariant       = DarkSurface2,
-    onSurfaceVariant     = DarkText2,
-    surfaceContainer     = DarkSurface,
-    surfaceContainerHigh = DarkSurface2,
-    outline              = DarkBorder,
-    outlineVariant       = DarkBorder,
-    error                = Red400,
-    onError              = DarkBackground,
-    errorContainer       = Color_RedDark,
-    onErrorContainer     = Red400,
-    inverseSurface       = DarkText,
-    inverseOnSurface     = DarkBackground,
-    inversePrimary       = BlueDark,
+    background = DarkBackground,
+    onBackground = DarkText,
+    surface = DarkSurface,
+    onSurface = DarkText,
+    surfaceVariant = DarkSurfaceVariant,
+    onSurfaceVariant = DarkTextSoft,
+    surfaceContainerLow = DarkSurface,
+    surfaceContainer = DarkSurface,
+    surfaceContainerHigh = DarkSurface,
+    surfaceContainerHighest = DarkSurfaceVariant,
+    outline = DarkBorder,
+    outlineVariant = DarkBorder,
+    error = Red400,
+    onError = DarkBackground,
+    errorContainer = RedDark,
+    onErrorContainer = Red400
 )
 
-// Shapes modernas y redondeadas — estilo Klarity
-val KlarityShapes = Shapes(
+// Esquinas redondeadas de botones, campos y tarjetas.
+private val KlarityShapes = Shapes(
     extraSmall = RoundedCornerShape(6.dp),
-    small      = RoundedCornerShape(10.dp),
-    medium     = RoundedCornerShape(14.dp),
-    large      = RoundedCornerShape(20.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(20.dp),
     extraLarge = RoundedCornerShape(28.dp)
 )
 
 @Composable
-fun SuperAhorroTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    content: @Composable () -> Unit
-) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
-
+fun SuperAhorroTheme(darkTheme: Boolean, content: @Composable () -> Unit) {
+    // Los íconos de la barra de estado (hora, batería) se ponen claros u oscuros según el tema.
+    val activity = LocalView.current.context as? Activity
     val view = LocalView.current
-    if (!view.isInEditMode) {
+    if (activity != null) {
         SideEffect {
-            val window = (view.context as Activity).window
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
+            WindowCompat.getInsetsController(activity.window, view).isAppearanceLightStatusBars = !darkTheme
         }
     }
 
     MaterialTheme(
-        colorScheme = colorScheme,
-        typography  = Typography,
-        shapes      = KlarityShapes,
-        content     = content
+        colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
+        typography = Typography,
+        shapes = KlarityShapes,
+        content = content
     )
 }

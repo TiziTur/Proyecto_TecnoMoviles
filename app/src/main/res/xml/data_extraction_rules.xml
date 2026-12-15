@@ -1,19 +1,10 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
--->
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copia de seguridad desde Android 12: no incluye las fotos de los tickets. -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
-        <!-- Fotos de tickets: comprobantes de compra reales (datos financieros personales),
-             no deberían viajar a una copia de seguridad en la nube fuera del control del usuario. -->
-        <exclude domain="file" path="ticket_photos/"/>
+        <exclude domain="file" path="ticket_photos/" />
     </cloud-backup>
     <device-transfer>
-        <exclude domain="file" path="ticket_photos/"/>
+        <exclude domain="file" path="ticket_photos/" />
     </device-transfer>
 </data-extraction-rules>

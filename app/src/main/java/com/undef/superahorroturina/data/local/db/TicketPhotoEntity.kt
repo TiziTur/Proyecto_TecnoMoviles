@@ -1,3 +1,5 @@
+// Tabla de fotos de tickets. Guarda la ruta del archivo, no la imagen.
+// Si se borra una compra, sus fotos se borran solas (CASCADE).
 package com.undef.superahorroturina.data.local.db
 
 import androidx.room.Entity

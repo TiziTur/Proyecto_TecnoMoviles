@@ -1,5 +1,6 @@
 package com.undef.superahorroturina.ui.state
 
+// Datos que muestra la pantalla de registro.
 data class RegisterUiState(
     val firstName: String = "",
     val lastName: String = "",
@@ -7,8 +8,6 @@ data class RegisterUiState(
     val phone: String = "",
     val password: String = "",
     val confirmPassword: String = "",
-    val showPassword: Boolean = false,
-    val passwordError: Boolean = false,
     val isLoading: Boolean = false,
-    val apiError: String = ""
+    val error: String = ""
 )

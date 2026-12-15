@@ -1,26 +1,22 @@
-// Repositorio de autenticación: encapsula las llamadas de red de login/registro
-// y persiste el token en DataStore. Los ViewModels solo conocen este repositorio,
-// no saben nada de Retrofit ni DataStore — eso es la separación de capas.
+// Registro, inicio de sesión, perfil y cierre de sesión.
 package com.undef.superahorroturina.data.repository
 
+import com.undef.superahorroturina.data.local.BiometricCryptoManager
+import com.undef.superahorroturina.data.local.SessionData
 import com.undef.superahorroturina.data.local.SessionDataStore
 import com.undef.superahorroturina.data.local.db.AppDatabase
 import com.undef.superahorroturina.data.network.ApiService
+import com.undef.superahorroturina.data.network.dto.AuthResponse
 import com.undef.superahorroturina.data.network.dto.LoginRequest
 import com.undef.superahorroturina.data.network.dto.RegisterRequest
 import com.undef.superahorroturina.data.network.dto.UpdateUserRequest
-import com.undef.superahorroturina.model.User
-import com.undef.superahorroturina.ui.biometric.BiometricCryptoManager
+import com.undef.superahorroturina.data.network.dto.UserDto
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
-
-sealed class ApiResult<out T> {
-    data class Success<T>(val data: T) : ApiResult<T>()
-    data class Error(val message: String) : ApiResult<Nothing>()
-}
 
 @Singleton
 class AuthRepository @Inject constructor(
@@ -29,89 +25,60 @@ class AuthRepository @Inject constructor(
     private val database: AppDatabase,
     private val biometricCryptoManager: BiometricCryptoManager
 ) {
-    // Borra la caché local (Room) de la cuenta anterior para que un nuevo
-    // login/registro no muestre compras de otro usuario que quedaron cacheadas.
-    private suspend fun clearLocalCache() = withContext(Dispatchers.IO) {
-        database.clearAllTables()
+    fun getSessionFlow(): Flow<SessionData> = session.session
+
+    suspend fun login(email: String, password: String): ApiResult<Unit> = apiCall {
+        val response = api.login(LoginRequest(email, password))
+        when {
+            response.isSuccessful -> startSession(response.body()!!)
+            response.code() == 401 -> ApiResult.Error("Email o contraseña incorrectos")
+            else -> ApiResult.Error("No se pudo iniciar sesión (error ${response.code()})")
+        }
     }
 
-    suspend fun login(email: String, password: String): ApiResult<User> = runCatching {
-        val response = api.login(LoginRequest(email, password))
-        if (response.isSuccessful) {
-            val body = response.body()!!
-            clearLocalCache()
-            session.saveSession(
-                token     = body.token,
-                userId    = body.user.id,
-                firstName = body.user.firstName,
-                lastName  = body.user.lastName,
-                email     = body.user.email,
-                phone     = body.user.phone
-            )
-            ApiResult.Success(
-                User(body.user.id, body.user.firstName, body.user.lastName,
-                     body.user.email, body.user.phone)
-            )
-        } else {
-            val msg = when (response.code()) {
-                401  -> "Email o contraseña incorrectos"
-                else -> "Error ${response.code()}"
-            }
-            ApiResult.Error(msg)
-        }
-    }.getOrElse { ApiResult.Error(it.message ?: "Error de conexión") }
-
     suspend fun register(
-        firstName: String, lastName: String,
-        email: String, password: String, phone: String
-    ): ApiResult<User> = runCatching {
+        firstName: String, lastName: String, email: String, password: String, phone: String
+    ): ApiResult<Unit> = apiCall {
         val response = api.register(RegisterRequest(firstName, lastName, email, password, phone))
-        if (response.isSuccessful) {
-            val body = response.body()!!
-            clearLocalCache()
-            session.saveSession(
-                token     = body.token,
-                userId    = body.user.id,
-                firstName = body.user.firstName,
-                lastName  = body.user.lastName,
-                email     = body.user.email,
-                phone     = body.user.phone
-            )
-            ApiResult.Success(
-                User(body.user.id, body.user.firstName, body.user.lastName,
-                     body.user.email, body.user.phone)
-            )
-        } else {
-            val msg = when (response.code()) {
-                409  -> "El email ya está registrado"
-                else -> "Error ${response.code()}"
-            }
-            ApiResult.Error(msg)
+        when {
+            response.isSuccessful -> startSession(response.body()!!)
+            response.code() == 409 -> ApiResult.Error("El email ya está registrado")
+            else -> ApiResult.Error("No se pudo crear la cuenta (error ${response.code()})")
         }
-    }.getOrElse { ApiResult.Error(it.message ?: "Error de conexión") }
+    }
 
     suspend fun updateProfile(
-        firstName: String, lastName: String,
-        email: String, phone: String
-    ): ApiResult<User> = runCatching {
+        firstName: String, lastName: String, email: String, phone: String
+    ): ApiResult<Unit> = apiCall {
         val token = session.bearerToken.first()
         val response = api.updateMe(token, UpdateUserRequest(firstName, lastName, email, phone))
         if (response.isSuccessful) {
-            val u = response.body()!!
-            // Actualizar datos en DataStore sin cambiar el token
-            val currentSession = session.session.first()
-            session.saveSession(currentSession.token, u.id, u.firstName, u.lastName, u.email, u.phone)
-            ApiResult.Success(User(u.id, u.firstName, u.lastName, u.email, u.phone))
+            val currentToken = session.session.first().token
+            session.saveSession(response.body()!!.toSession(currentToken))
+            ApiResult.Success(Unit)
         } else {
-            ApiResult.Error("Error al actualizar perfil")
+            ApiResult.Error("No se pudo actualizar el perfil")
         }
-    }.getOrElse { ApiResult.Error(it.message ?: "Error de conexión") }
+    }
 
+    // Borra la sesión, la huella y los datos guardados en el celular.
     suspend fun logout() {
         session.clearSession()
         biometricCryptoManager.disableBiometricLogin()
-        clearLocalCache()
+        clearLocalData()
     }
 
-    fun getSessionFlow() = session.session
+    // Limpia los datos del usuario anterior (también su huella) y guarda la sesión nueva.
+    private suspend fun startSession(auth: AuthResponse): ApiResult<Unit> {
+        logout()
+        session.saveSession(auth.user.toSession(auth.token))
+        return ApiResult.Success(Unit)
+    }
+
+    private suspend fun clearLocalData() = withContext(Dispatchers.IO) {
+        database.clearAllTables()
+    }
+
+    private fun UserDto.toSession(token: String) =
+        SessionData(token, id, firstName, lastName, email, phone)
 }

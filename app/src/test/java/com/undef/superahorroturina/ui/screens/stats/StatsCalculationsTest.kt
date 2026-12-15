@@ -1,3 +1,4 @@
+// Tests de las cuentas de las estadísticas.
 package com.undef.superahorroturina.ui.screens.stats
 
 import com.undef.superahorroturina.model.Product
@@ -8,22 +9,14 @@ import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalTime
 
+// Crean una compra y un producto de prueba, para no repetir todos los datos en cada test.
 private fun purchase(
     id: Int,
     date: LocalDate,
     supermarket: String = "Coto",
     total: Double = 100.0,
-    products: List<Product> = emptyList(),
-    productCount: Int = products.size
-) = Purchase(
-    id = id,
-    date = date,
-    time = LocalTime.NOON,
-    supermarket = supermarket,
-    total = total,
-    products = products,
-    productCount = productCount
-)
+    products: List<Product> = emptyList()
+) = Purchase(id, date, LocalTime.NOON, supermarket, total, products)
 
 private fun product(name: String, price: Double) = Product(
     id = 0, code = "", name = name, description = "", price = price, quantity = 1
@@ -86,7 +79,8 @@ class StatsCalculationsTest {
             purchase(3, LocalDate.of(2026, 6, 9), total = 30.0),   // Martes
             purchase(4, LocalDate.of(2026, 6, 13), total = 200.0)  // Sabado
         )
-        val result = calcWeekdayStats(purchases)
+        val dayNames = listOf("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
+        val result = calcWeekdayStats(purchases, dayNames)
         assertEquals(7, result.size)
         assertEquals("Lunes", result[0].label)
         assertEquals(150.0, result[0].amount, 0.001)
@@ -180,40 +174,30 @@ class StatsCalculationsTest {
     }
 
     @Test
-    fun `calcAvgItemsPerPurchase promedia productCount del mes actual`() {
+    fun `calcAvgItemsPerPurchase promedia los productos de las compras del mes`() {
+        val fourProducts = List(4) { product("Pan", 100.0) }
+        val twoProducts = List(2) { product("Leche", 100.0) }
         val purchases = listOf(
-            purchase(1, LocalDate.of(2026, 6, 1), productCount = 10),
-            purchase(2, LocalDate.of(2026, 6, 9), productCount = 4),
-            purchase(3, LocalDate.of(2026, 5, 31), productCount = 999)
+            purchase(1, LocalDate.of(2026, 6, 1), products = fourProducts),
+            purchase(2, LocalDate.of(2026, 6, 9), products = twoProducts),
+            purchase(3, LocalDate.of(2026, 5, 31), products = fourProducts) // otro mes, no cuenta
         )
-        assertEquals(7.0, calcAvgItemsPerPurchase(purchases, today), 0.001)
+        assertEquals(3.0, calcAvgItemsPerPurchase(purchases, today), 0.001)
     }
 
     @Test
     fun `calcAvgItemsPerPurchase devuelve cero si no hay compras este mes`() {
-        val purchases = listOf(purchase(1, LocalDate.of(2026, 5, 31), productCount = 10))
+        val purchases = listOf(purchase(1, LocalDate.of(2026, 5, 31)))
         assertEquals(0.0, calcAvgItemsPerPurchase(purchases, today), 0.001)
     }
 
     @Test
-    fun `niceAxisMax redondea hacia arriba a un valor lindo`() {
-        assertEquals(100.0, niceAxisMax(85.0), 0.001)
-        assertEquals(200.0, niceAxisMax(110.0), 0.001)
-        assertEquals(500.0, niceAxisMax(450.0), 0.001)
-        assertEquals(1000.0, niceAxisMax(900.0), 0.001)
-        assertEquals(100000.0, niceAxisMax(90000.0), 0.001)
-    }
-
-    @Test
-    fun `niceAxisMax con cero o negativo devuelve 1`() {
-        assertEquals(1.0, niceAxisMax(0.0), 0.001)
-        assertEquals(1.0, niceAxisMax(-50.0), 0.001)
-    }
-
-    @Test
-    fun `formatCompactCurrency formatea miles y millones`() {
-        assertEquals("$ 500", formatCompactCurrency(500.0))
-        assertEquals("$ 12k", formatCompactCurrency(12345.0))
-        assertEquals("$ 3M", formatCompactCurrency(3_200_000.0))
+    fun `calcMonthlyStats devuelve 6 meses y pone cero en los que no hubo compras`() {
+        val purchases = listOf(
+            purchase(1, LocalDate.of(2026, 6, 1), total = 100.0),
+            purchase(2, LocalDate.of(2026, 1, 15), total = 50.0)
+        )
+        val amounts = calcMonthlyStats(purchases, today).map { it.amount }
+        assertEquals(listOf(50.0, 0.0, 0.0, 0.0, 0.0, 100.0), amounts) // de enero a junio
     }
 }

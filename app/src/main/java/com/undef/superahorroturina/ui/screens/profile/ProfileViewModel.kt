@@ -1,6 +1,4 @@
-// ViewModel de perfil conectado al AuthRepository real.
-// Carga los datos del usuario desde DataStore (sin llamada extra de red).
-// Al guardar, llama a la API para actualizar el perfil.
+// Lógica del perfil: muestra los datos del usuario y guarda los cambios.
 package com.undef.superahorroturina.ui.screens.profile
 
 import androidx.lifecycle.ViewModel
@@ -13,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -25,37 +24,40 @@ class ProfileViewModel @Inject constructor(
     val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
 
     init {
-        // Cargar datos del usuario desde DataStore (ya almacenados al hacer login)
+        loadProfile()
+    }
+
+    // Los datos ya están guardados en el celular desde el inicio de sesión.
+    private fun loadProfile() {
         viewModelScope.launch {
             val session = authRepository.getSessionFlow().first()
             _uiState.value = ProfileUiState(
                 firstName = session.firstName,
-                lastName  = session.lastName,
-                email     = session.email,
-                phone     = session.phone
+                lastName = session.lastName,
+                email = session.email,
+                phone = session.phone
             )
         }
     }
 
-    fun onFirstNameChange(value: String) { _uiState.value = _uiState.value.copy(firstName = value) }
-    fun onLastNameChange(value: String)  { _uiState.value = _uiState.value.copy(lastName = value) }
-    fun onEmailChange(value: String)     { _uiState.value = _uiState.value.copy(email = value) }
-    fun onPhoneChange(value: String)     { _uiState.value = _uiState.value.copy(phone = value) }
-    fun onToggleEditing()                { _uiState.value = _uiState.value.copy(isEditing = !_uiState.value.isEditing, saveError = "") }
+    fun onFirstNameChange(value: String) = _uiState.update { it.copy(firstName = value) }
+    fun onLastNameChange(value: String) = _uiState.update { it.copy(lastName = value) }
+    fun onEmailChange(value: String) = _uiState.update { it.copy(email = value) }
+    fun onPhoneChange(value: String) = _uiState.update { it.copy(phone = value) }
 
-    fun onSave() {
+    fun startEditing() = _uiState.update { it.copy(isEditing = true) }
+
+    // Descarta los cambios y vuelve a los datos guardados.
+    fun cancelEditing() = loadProfile()
+
+    fun save() {
         val state = _uiState.value
         viewModelScope.launch {
-            _uiState.value = state.copy(isSaving = true, saveError = "")
-            when (val result = authRepository.updateProfile(
-                state.firstName, state.lastName, state.email, state.phone
-            )) {
-                is ApiResult.Success -> {
-                    _uiState.value = _uiState.value.copy(isSaving = false, isEditing = false)
-                }
-                is ApiResult.Error -> {
-                    _uiState.value = _uiState.value.copy(isSaving = false, saveError = result.message)
-                }
+            _uiState.update { it.copy(isSaving = true, error = "") }
+            val result = authRepository.updateProfile(state.firstName, state.lastName, state.email, state.phone)
+            when (result) {
+                is ApiResult.Success -> _uiState.update { it.copy(isSaving = false, isEditing = false) }
+                is ApiResult.Error -> _uiState.update { it.copy(isSaving = false, error = result.message) }
             }
         }
     }

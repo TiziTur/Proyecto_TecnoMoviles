@@ -1,26 +1,25 @@
-// TicketPhotoStorage.kt — guarda en disco las fotos de ticket ya comprimidas y limpia los
-// archivos de una compra cuando se la borra. No depende de Context/Android a propósito: recibe
-// el directorio base (en producción, context.filesDir) para poder testearlo con JUnit normal,
-// sin Robolectric ni un dispositivo/emulador.
+// Guarda y borra los archivos de las fotos de tickets en la memoria interna de la app.
+// Cada compra tiene su carpeta: ticket_photos/<id de la compra>/
 package com.undef.superahorroturina.data.local
 
 import java.io.File
 import java.util.UUID
 
 object TicketPhotoStorage {
-    private const val DIR_NAME = "ticket_photos"
 
+    // Guarda una foto y devuelve la ruta del archivo.
     fun savePhoto(baseDir: File, purchaseId: Int, bytes: ByteArray): String {
-        val dir = purchaseDir(baseDir, purchaseId).apply { mkdirs() }
-        val file = File(dir, "${UUID.randomUUID()}.jpg")
+        val folder = purchaseFolder(baseDir, purchaseId)
+        folder.mkdirs()
+        val file = File(folder, "${UUID.randomUUID()}.jpg")
         file.writeBytes(bytes)
         return file.absolutePath
     }
 
+    // Borra todas las fotos de una compra.
     fun deletePurchasePhotos(baseDir: File, purchaseId: Int) {
-        purchaseDir(baseDir, purchaseId).deleteRecursively()
+        purchaseFolder(baseDir, purchaseId).deleteRecursively()
     }
 
-    private fun purchaseDir(baseDir: File, purchaseId: Int): File =
-        File(baseDir, "$DIR_NAME/$purchaseId")
+    private fun purchaseFolder(baseDir: File, purchaseId: Int) = File(baseDir, "ticket_photos/$purchaseId")
 }

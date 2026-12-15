@@ -1,3 +1,4 @@
+// Tests de guardar y borrar los archivos de las fotos de tickets.
 package com.undef.superahorroturina.data.local
 
 import org.junit.Assert.assertArrayEquals

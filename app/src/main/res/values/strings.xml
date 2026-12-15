@@ -1,42 +1,34 @@
+<!-- Textos de la app en español (idioma por defecto). En inglés: values-en/strings.xml -->
 <resources>
     <!-- App -->
     <string name="app_name">Klarity</string>
     <string name="splash_subtitle">Conocé a dónde va tu dinero</string>
 
-    <!-- Navigation -->
+    <!-- Barra inferior -->
     <string name="nav_home">Inicio</string>
     <string name="nav_history">Historial</string>
     <string name="nav_stats">Estadísticas</string>
     <string name="nav_profile">Perfil</string>
 
-    <!-- Screen titles -->
-    <string name="screen_home">Inicio</string>
+    <!-- Títulos de las pantallas -->
     <string name="screen_history">Historial</string>
     <string name="screen_stats">Estadísticas</string>
-    <string name="screen_profile">Mi Perfil</string>
+    <string name="screen_profile">Mi perfil</string>
     <string name="screen_settings">Configuración</string>
-    <string name="screen_new_purchase">Nueva Compra</string>
-    <string name="screen_edit_purchase">Editar Compra</string>
-    <string name="screen_purchase_detail">Detalle de Compra</string>
-    <string name="screen_new_product">Nuevo Producto</string>
-    <string name="screen_edit_product">Editar Producto</string>
+    <string name="screen_price_comparison">Comparativa de precios</string>
+    <string name="screen_purchase_comparison">¿Dónde era más barato?</string>
+    <string name="purchase_new_title">Nueva compra</string>
+    <string name="purchase_edit_title">Editar compra</string>
+    <string name="product_new_title">Nuevo producto</string>
+    <string name="product_edit_title">Editar producto</string>
 
-    <!-- Actions -->
+    <!-- Botones -->
     <string name="action_back">Volver</string>
     <string name="action_menu">Menú</string>
     <string name="action_edit">Editar</string>
     <string name="action_delete">Eliminar</string>
     <string name="action_save">Guardar</string>
     <string name="action_cancel">Cancelar</string>
-    <string name="action_confirm">Confirmar</string>
-    <string name="action_login">Iniciar sesión</string>
-    <string name="action_register">Registrarse</string>
-    <string name="action_create_account">Crear cuenta</string>
-    <string name="action_logout">Cerrar sesión</string>
-    <string name="action_new_purchase">Nueva compra</string>
-    <string name="action_add_product">Agregar producto</string>
-    <string name="action_see_all">Ver todo</string>
-    <string name="action_attach">Adjuntar</string>
     <string name="action_clear">Limpiar</string>
     <string name="action_done">Listo</string>
     <string name="action_retry">Reintentar</string>
@@ -44,30 +36,22 @@
     <string name="action_understood">Entendido</string>
     <string name="action_activate">Activar</string>
     <string name="action_not_now">Ahora no</string>
-    <string name="action_take_photo">Tomar foto</string>
-    <string name="action_choose_from_gallery">Elegir de galería</string>
-    <string name="action_add_more_photos">Agregar más fotos</string>
+    <string name="action_send">Enviar</string>
     <string name="action_all">Todos</string>
+    <string name="action_see_all">Ver todo</string>
+    <string name="action_login">Iniciar sesión</string>
+    <string name="action_register">Registrarse</string>
+    <string name="action_create_account">Crear cuenta</string>
+    <string name="action_logout">Cerrar sesión</string>
+    <string name="action_show_password">Mostrar contraseña</string>
+    <string name="action_new_purchase">Nueva compra</string>
+    <string name="action_add_product">Agregar producto</string>
+    <string name="action_share_purchase">Compartir compra</string>
+    <string name="action_compare_prices">Comparar precios</string>
     <string name="action_export_csv">Exportar CSV</string>
-    <string name="action_ok">OK</string>
-    <string name="action_hide_detail">Ocultar detalle</string>
-    <string name="action_view_products">Ver productos</string>
+    <string name="action_scan_barcode">Escanear código de barras</string>
 
-    <!-- Home -->
-    <string name="home_welcome">Hola, %1$s</string>
-    <string name="home_subtitle">Llevá el control de tus gastos</string>
-    <string name="home_month_total">Gasto del mes</string>
-    <string name="home_recent">Últimas compras</string>
-    <string name="home_empty">No hay compras registradas aún</string>
-
-    <!-- Auth -->
-    <string name="login_title">Iniciá sesión para continuar</string>
-    <string name="login_forgot_password">¿Olvidaste tu contraseña?</string>
-    <string name="login_no_account">¿No tenés cuenta?</string>
-    <string name="register_title">Crear cuenta</string>
-    <string name="register_subtitle">Completá tus datos para registrarte</string>
-
-    <!-- Fields -->
+    <!-- Campos de los formularios -->
     <string name="field_email">Correo electrónico</string>
     <string name="field_password">Contraseña</string>
     <string name="field_confirm_password">Confirmar contraseña</string>
@@ -77,201 +61,189 @@
     <string name="field_supermarket">Supermercado</string>
     <string name="field_date">Fecha</string>
     <string name="field_time">Hora</string>
-    <string name="field_code">Código</string>
+    <string name="field_code">Código de barras</string>
     <string name="field_name">Nombre del producto</string>
     <string name="field_description">Descripción</string>
-    <string name="field_price">Precio (ARS)</string>
+    <string name="field_price">Precio</string>
     <string name="field_quantity">Cantidad</string>
-
-    <!-- Errors -->
     <string name="error_email">Ingresá un correo válido</string>
-    <string name="error_password_mismatch">Las contraseñas no coinciden</string>
+    <string name="error_name">Ingresá un nombre</string>
     <string name="error_price">Ingresá un precio válido</string>
 
-    <!-- Purchase -->
-    <string name="purchase_total">Total</string>
-    <string name="purchase_total_hint">Calculado automáticamente</string>
-    <string name="purchase_ticket">Ticket de compra</string>
-    <string name="purchase_ticket_hint">Adjuntá una foto del ticket</string>
+    <!-- Login y registro -->
+    <string name="login_title">Iniciá sesión para continuar</string>
+    <string name="login_welcome_back">Hola de nuevo, %1$s</string>
+    <string name="login_fingerprint_title">Entrar con huella</string>
+    <string name="login_no_account">¿No tenés cuenta?</string>
+    <string name="register_title">Crear cuenta</string>
+    <string name="register_subtitle">Completá tus datos para registrarte</string>
+    <string name="biometric_enroll_title">¿Activar inicio con huella?</string>
+    <string name="biometric_enroll_message">Vas a poder volver a entrar a Klarity con tu huella o PIN, sin escribir la contraseña cada vez.</string>
+
+    <!-- Inicio -->
+    <string name="home_welcome">Hola, %1$s</string>
+    <string name="home_month_total">Gasto del mes</string>
+    <string name="home_budget_of">de %1$s</string>
+    <string name="home_tools_title">Herramientas</string>
+    <string name="home_ai_assistant">Asistente IA</string>
+    <string name="home_ai_assistant_subtitle">Consultá tu historial</string>
+    <string name="home_comparison_card_title">Comparativa</string>
+    <string name="home_comparison_card_subtitle">Precios por súper</string>
+    <string name="home_cheapest_question">¿Dónde conviene comprar este mes?</string>
+    <string name="home_cheapest_calculating">Calculando…</string>
+    <string name="home_cheapest_no_data">Aún no hay suficientes datos para calcularlo</string>
+    <string name="home_recent">Últimas compras</string>
+    <string name="home_empty">No hay compras registradas aún</string>
+
+    <!-- Compras -->
+    <string name="purchase_new_hint">Después vas a poder agregar los productos a mano o con una foto del ticket.</string>
     <string name="purchase_products">Productos (%1$d)</string>
     <string name="purchase_no_products">No hay productos en esta compra</string>
-    <string name="purchase_new_title">Nueva compra</string>
-    <string name="purchase_edit_title">Editar compra</string>
-
-    <!-- Product -->
+    <string name="purchase_ticket">Ticket de compra</string>
     <string name="product_subtotal">Subtotal</string>
-    <string name="product_new_title">Nuevo producto</string>
-    <string name="product_edit_title">Editar producto</string>
-
-    <!-- History -->
-    <string name="history_search">Buscar por supermercado</string>
-    <string name="history_result_count">%1$d resultados</string>
-    <string name="history_empty">No se encontraron compras</string>
-
-    <!-- Stats -->
-    <string name="stats_tab_general">General</string>
-    <string name="stats_tab_budget">Presupuesto</string>
-    <string name="stats_tab_supermarkets">Supermercados</string>
-    <string name="stats_tab_products">Productos</string>
-    <string name="stats_monthly_evolution">Evolución mensual</string>
-    <string name="stats_by_supermarket">Gasto por supermercado</string>
-    <string name="stats_top_products">Productos más comprados</string>
-    <string name="stat_purchases">Compras</string>
-    <string name="stat_supermarkets">Supermercados</string>
-    <string name="stat_total_spent">Total gastado</string>
-    <string name="stat_avg_purchase">Promedio</string>
-    <string name="stats_no_data">Sin datos aún</string>
-    <string name="stats_month_comparison">Comparación con el mes anterior</string>
-    <string name="stats_vs_last_month">vs. mes anterior</string>
-    <string name="stats_no_previous_month">Sin datos del mes anterior</string>
-    <string name="stats_budget_title">Presupuesto del mes</string>
-    <string name="stats_budget_no_limit">Configurá un presupuesto mensual en Ajustes para ver esta estadística</string>
-    <string name="stats_projection">Proyección fin de mes</string>
-    <string name="stats_projection_over_limit">Supera el límite mensual</string>
-    <string name="stats_weekday_spending">Gasto por día de la semana</string>
-    <string name="stats_avg_ticket">Ticket promedio por supermercado</string>
-    <string name="stats_price_increases">Productos con mayor aumento de precio</string>
-    <string name="stats_purchase_frequency">Frecuencia de compras</string>
-    <string name="stats_purchases_this_month">Compras este mes</string>
-    <string name="stats_avg_items">Items promedio por compra</string>
-
-    <!-- Profile -->
-    <string name="profile_change_photo">Cambiar foto</string>
-
-    <!-- Settings -->
-    <string name="settings_appearance">Apariencia</string>
-    <string name="settings_dark_mode">Modo oscuro</string>
-    <string name="settings_dark_mode_desc">Cambiar tema de la app</string>
-    <string name="settings_language">Idioma</string>
-    <string name="settings_notifications">Notificaciones</string>
-    <string name="settings_notifications_label">Notificaciones</string>
-    <string name="settings_notifications_desc">Recordatorios de compras</string>
-    <string name="settings_info">Información</string>
-    <string name="settings_about">Acerca de</string>
-    <string name="settings_version">Versión 1.0.0</string>
-    <string name="settings_privacy">Política de privacidad</string>
-    <string name="settings_terms">Términos y condiciones</string>
-
-    <!-- Settings extras -->
-    <string name="settings_price_alerts">Alertas de precio</string>
-    <string name="settings_price_alerts_desc">Notificar cuando un producto suba de precio</string>
-    <string name="settings_budget">Presupuesto mensual</string>
-    <string name="settings_budget_limit">Límite de alerta</string>
-    <string name="settings_budget_hint">Ingresá el monto exacto</string>
-    <string name="settings_sort_history">Ordenar historial</string>
-    <string name="settings_sort_newest">Más reciente</string>
-    <string name="settings_sort_oldest">Más antiguo</string>
-    <string name="settings_sort_highest">Mayor gasto</string>
-
-    <!-- Dialogs -->
     <string name="dialog_delete_title">¿Eliminar?</string>
-    <string name="dialog_delete_purchase_msg">Esta acción eliminará la compra y todos sus productos. No se puede deshacer.</string>
+    <string name="dialog_delete_purchase_msg">Se eliminará la compra con todos sus productos. No se puede deshacer.</string>
+    <string name="purchase_comparison_loading">Buscando precios en otros supermercados…</string>
+    <string name="purchase_comparison_bought_at">Compraste en %1$s</string>
+    <string name="purchase_comparison_could_save">Podías ahorrar hasta %1$s en %2$s</string>
+    <string name="purchase_comparison_matched">%1$d productos encontrados</string>
+    <string name="purchase_comparison_no_data">No se encontraron precios para comparar estos productos</string>
+    <string name="purchase_comparison_no_price">sin precio</string>
+    <string name="purchase_comparison_unmatched">Sin precio para comparar: %1$s</string>
 
-    <!-- Price comparison -->
-    <string name="search_product_placeholder">Buscar producto…</string>
-    <string name="price_comparison_sort_price_asc">Precio ↑</string>
-    <string name="price_comparison_sort_price_desc">Precio ↓</string>
-    <string name="price_comparison_filter_all">Todos (%1$d)</string>
-    <string name="price_comparison_filters_title">Filtros</string>
-    <string name="price_comparison_brand_label">Marca</string>
-    <string name="price_comparison_price_range">Rango de precio ($)</string>
-    <string name="price_comparison_min">Mínimo</string>
-    <string name="price_comparison_max">Máximo</string>
-    <string name="price_comparison_savings">Ahorro potencial</string>
-    <string name="screen_price_comparison">Comparativa de Precios</string>
-    <string name="price_comparison_category_count">%1$s (%2$d)</string>
-    <string name="price_comparison_no_results_query">Sin resultados para \"%1$s\"\nProbá sin tilde o con otra ortografía</string>
-    <string name="price_comparison_no_results_filters">Sin productos con los filtros aplicados</string>
-    <string name="price_comparison_empty_hint">Registrá compras en varios supermercados para ver comparativas</string>
-    <string name="price_comparison_source">Fuente: %1$s</string>
-    <string name="price_comparison_source_updated">Fuente: %1$s · Act: %2$s</string>
-    <string name="price_comparison_showing">Mostrando %1$d de %2$d productos · deslizá para ver más</string>
-    <string name="price_comparison_buy_at_save">Compralo en %1$s y ahorrás $ %2$s</string>
+    <!-- Ticket -->
+    <string name="ticket_hint_empty">Sacale una foto y la IA carga los productos por vos</string>
+    <string name="ticket_hint_photos">Si el ticket es largo, sacá una foto por tramo</string>
+    <string name="ticket_photo">Foto del ticket</string>
+    <string name="ticket_add_photo">Agregar foto</string>
+    <string name="ticket_read_with_ai">Leer ticket con IA</string>
+    <string name="ticket_attach_title">Agregar foto del ticket</string>
+    <string name="ticket_source_scanner">Escanear (recomendado)</string>
+    <string name="ticket_source_scanner_hint">Recorta el ticket y mejora la imagen</string>
+    <string name="ticket_source_camera">Sacar foto</string>
+    <string name="ticket_source_gallery">Elegir de la galería</string>
+    <string name="ticket_scanning">Leyendo tu ticket…</string>
+    <string name="ticket_scanning_hint">La IA está buscando los productos y los precios. Puede tardar unos segundos.</string>
+    <string name="ticket_saving">Guardando producto %1$d de %2$d</string>
+    <string name="ticket_confirm_title">Revisar productos</string>
+    <string name="ticket_confirm_save">Guardar productos (%1$d)</string>
+    <string name="ticket_total_ok">Coincide con el total del ticket</string>
+    <string name="ticket_total_mismatch">El ticket dice %1$s. Revisá los productos.</string>
+    <string name="ticket_total_unknown">No se pudo leer el total del ticket</string>
+    <string name="ticket_use_data">Usar los datos del ticket: %1$s, %2$s</string>
+    <string name="ticket_edit_title">Corregir producto</string>
 
-    <!-- History filters -->
-    <string name="history_advanced_filters">Filtros avanzados</string>
+    <!-- Vincular un producto del ticket con el catálogo de precios -->
+    <string name="catalog_title">Vincular con el catálogo</string>
+    <string name="catalog_hint">Elegí el mismo producto del catálogo para poder comparar su precio</string>
+    <string name="catalog_no_match">Sin vincular. Tocá para buscar.</string>
+    <string name="catalog_unlink">No vincular</string>
+    <string name="search_product">Buscar producto</string>
+
+    <!-- Historial -->
+    <string name="history_search">Buscar supermercado o producto</string>
+    <string name="history_filters">Filtros</string>
     <string name="history_date_from">Desde</string>
     <string name="history_date_to">Hasta</string>
     <string name="history_amount_min">Monto mín.</string>
     <string name="history_amount_max">Monto máx.</string>
-    <string name="history_filters_count">Filtros (%1$d)</string>
+    <string name="history_empty">No se encontraron compras</string>
 
-    <!-- Biometric dialogs (Login) -->
-    <string name="biometric_disabled_title">Huella desactivada</string>
-    <string name="biometric_enroll_title">¿Activar inicio con huella?</string>
-    <string name="biometric_enroll_message">Vas a poder volver a entrar a Klarity con tu huella o PIN, sin escribir la contraseña cada vez.</string>
+    <!-- Estadísticas -->
+    <string name="stats_tab_general">General</string>
+    <string name="stats_tab_budget">Presupuesto</string>
+    <string name="stats_tab_supermarkets">Súper</string>
+    <string name="stats_tab_products">Productos</string>
+    <string name="stats_empty">Cargá tu primera compra para ver estadísticas</string>
+    <string name="stats_no_data">Sin datos aún</string>
+    <string name="stat_purchases">Compras</string>
+    <string name="stat_supermarkets">Supermercados</string>
+    <string name="stat_total_spent">Total gastado</string>
+    <string name="stat_avg_purchase">Promedio</string>
+    <string name="stats_monthly_evolution">Evolución mensual</string>
+    <string name="stats_month_comparison">Comparación con el mes anterior</string>
+    <string name="stats_vs_last_month">vs. mes anterior</string>
+    <string name="stats_no_previous_month">Sin datos del mes anterior</string>
+    <string name="stats_purchases_this_month">Compras este mes</string>
+    <string name="stats_avg_items">Productos por compra</string>
+    <string name="stats_budget_title">Presupuesto del mes</string>
+    <string name="stats_budget_no_limit">Configurá un presupuesto mensual en Configuración para ver esta estadística</string>
+    <string name="stats_projection">A este ritmo vas a gastar %1$s este mes</string>
+    <string name="stats_projection_over">A este ritmo vas a gastar %1$s y te pasás del límite</string>
+    <string name="stats_weekday_spending">Gasto por día de la semana</string>
+    <string name="stats_by_supermarket">Gasto por supermercado</string>
+    <string name="stats_avg_ticket">Compra promedio por supermercado</string>
+    <string name="stats_top_products">Productos más comprados</string>
+    <string name="stats_price_increases">Productos que más aumentaron</string>
 
-    <!-- Ticket attach / scan -->
-    <string name="dialog_scan_error_title">Error al escanear</string>
-    <string name="ticket_attach_title">Adjuntar ticket</string>
-    <string name="purchase_load_error">No se pudo cargar la compra</string>
-    <string name="ticket_photos_title">Fotos del ticket (%1$d)</string>
-    <string name="action_scan_ticket">Escanear ticket (%1$d)</string>
-    <string name="ticket_photos_empty">No hay fotos cargadas</string>
-    <string name="ticket_photos_long_hint">Si el ticket es largo, sacá una foto por tramo: se analizan todas juntas como un solo ticket.</string>
-    <string name="ticket_photo_description">Foto %1$d del ticket</string>
-    <string name="ticket_photo_remove">Quitar foto %1$d</string>
-    <string name="ticket_photos_saved_title">Fotos del ticket</string>
-    <string name="action_save_photos">Guardar fotos (%1$d)</string>
-    <string name="ticket_choice_manual">Cargar manualmente</string>
-    <string name="ticket_choice_ai">Ayudame con IA</string>
-    <string name="ticket_scanning_overlay_text">Analizando tu ticket con IA, esto puede tardar unos segundos…</string>
-    <string name="ticket_inserting_overlay_text">Guardando los productos en tu compra…</string>
-    <string name="ticket_photo_viewer_title">Foto %1$d de %2$d</string>
-    <string name="action_share_purchase">Compartir compra</string>
-    <string name="action_compare_prices">Comparar precios</string>
-    <string name="purchase_date_at_time">%1$s a las %2$s</string>
+    <!-- Configuración -->
+    <string name="settings_appearance">Apariencia</string>
+    <string name="settings_dark_mode">Modo oscuro</string>
+    <string name="settings_language">Idioma</string>
+    <string name="settings_language_desc">Español o inglés, desde los ajustes de Android</string>
+    <string name="settings_security">Seguridad</string>
+    <string name="settings_biometric_title">Inicio con huella</string>
+    <string name="settings_biometric_unavailable">Tu celular no tiene huella ni PIN configurado</string>
+    <string name="settings_notifications">Notificaciones</string>
+    <string name="settings_price_alerts">Alertas de ahorro</string>
+    <string name="settings_price_alerts_desc">Avisa una vez por día si hay un producto más barato</string>
+    <string name="settings_budget">Presupuesto mensual</string>
+    <string name="settings_budget_hint">Cuánto querés gastar por mes</string>
+    <string name="settings_sort_history">Orden del historial</string>
+    <string name="settings_sort_newest">Más reciente</string>
+    <string name="settings_sort_oldest">Más antiguo</string>
+    <string name="settings_sort_highest">Mayor gasto</string>
+    <string name="settings_help">Ayuda</string>
+    <string name="settings_contact">Contacto</string>
+    <string name="settings_contact_desc">Escribinos por correo</string>
+    <string name="contact_email" translatable="false">tturina571@alumnos.iua.edu.ar</string>
+    <string name="contact_subject">Consulta sobre Klarity</string>
 
-    <!-- Ticket confirm (revisión de productos escaneados con IA) -->
-    <string name="ticket_confirm_title">Confirmar productos</string>
-    <string name="ticket_confirm_save">Confirmar y guardar (%1$d)</string>
-    <string name="seed_link_title">Vincular con el catálogo</string>
-    <string name="seed_unlink">No vincular este producto</string>
-    <string name="edit_scanned_product_title">Corregir producto</string>
-    <string name="edit_scanned_product_hint">Si la IA no leyó bien este producto, corregilo acá antes de guardar.</string>
-    <string name="ticket_edit_name_label">Nombre</string>
-    <string name="ticket_edit_price_label">Precio unitario</string>
-    <string name="purchase_supermarket_label">Supermercado: %1$s</string>
-    <string name="seed_linked_to">Vinculado a %1$s</string>
-    <string name="seed_no_match">Sin coincidencia — tocar para buscar</string>
-    <string name="seed_no_results">Sin resultados</string>
-
-    <!-- Home -->
-    <string name="home_ai_assistant">Asistente IA</string>
-    <string name="home_price_comparison">Comparativa de precios</string>
+    <!-- Comparativa de precios -->
+    <string name="prices_sort_savings">Más ahorro</string>
+    <string name="prices_sort_asc">Más barato</string>
+    <string name="prices_sort_desc">Más caro</string>
+    <string name="prices_brand">Marca</string>
+    <string name="prices_min">Precio mínimo</string>
+    <string name="prices_max">Precio máximo</string>
+    <string name="prices_empty">No se encontraron productos</string>
+    <string name="prices_showing">%1$d de %2$d productos</string>
+    <string name="prices_source">Fuente: %1$s</string>
+    <string name="prices_paid_by_you">%1$s (tu compra)</string>
+    <string name="prices_save">Comprando en %1$s ahorrás %2$s</string>
 
     <!-- Chat -->
-    <string name="chat_placeholder">Preguntame sobre tus compras...</string>
-    <string name="action_send">Enviar</string>
-    <string name="product_code_hint">EAN / código de barras</string>
-    <string name="action_scan_barcode">Escanear código de barras</string>
-    <string name="login_welcome_back_named">Bienvenido de vuelta, %1$s</string>
-    <string name="login_tap_fingerprint">Tocá para usar huella dactilar</string>
-    <string name="settings_biometric_title">Inicio con huella</string>
-    <string name="settings_biometric_subtitle_available">Usá tu huella o PIN para entrar más rápido</string>
-    <string name="settings_biometric_subtitle_unavailable">Tu dispositivo no tiene biometría ni PIN configurado</string>
-    <string name="home_this_month">Este mes</string>
-    <string name="home_monthly_budget">Presupuesto mensual</string>
-    <string name="home_ai_tools_title">Herramientas IA</string>
-    <string name="home_ai_assistant_subtitle">Consultá tu historial</string>
-    <string name="home_comparison_card_title">Comparativa</string>
-    <string name="home_comparison_card_subtitle">Precios por super</string>
-    <string name="home_cheapest_question">¿Dónde conviene comprar este mes?</string>
-    <string name="home_cheapest_calculating">Calculando…</string>
-    <string name="home_cheapest_no_data">Aún no hay suficientes datos para calcularlo</string>
-    <string name="action_authenticate_fingerprint">Autenticar con huella</string>
+    <string name="chat_placeholder">Preguntame sobre tus compras…</string>
+    <string name="chat_welcome">¡Hola! Soy tu asistente. Preguntame lo que quieras sobre tus compras.</string>
 
-    <!-- Time picker -->
-    <string name="time_picker_title">Seleccionar hora</string>
-    <string name="time_picker_hint">Deslizá cada dígito</string>
+    <!-- Notificación de ahorro -->
+    <string name="alert_channel">Alertas de ahorro</string>
+    <string name="alert_title">¡Encontramos un precio mejor!</string>
+    <string name="alert_message">%1$s está %2$d%% más barato en %3$s</string>
 
-    <!-- Purchase comparison (vs SEPA) -->
-    <string name="screen_purchase_comparison">¿Dónde hubiera sido más barato?</string>
-    <string name="purchase_comparison_loading">Analizando precios SEPA...</string>
-    <string name="purchase_comparison_bought_at">Compraste en %1$s</string>
-    <string name="purchase_comparison_could_save">Podías ahorrar hasta $ %1$s en %2$s</string>
-    <string name="purchase_comparison_no_sepa_data">No se encontraron precios SEPA para comparar estos productos.</string>
-    <string name="purchase_comparison_unmatched_count">Sin datos SEPA (%1$d)</string>
-    <string name="purchase_comparison_matched_count">%1$d productos coinciden</string>
-    <string name="purchase_comparison_no_data">sin dato</string>
+    <!-- Textos que cambian según la cantidad: "1 compra", "2 compras" -->
+    <plurals name="purchase_count">
+        <item quantity="one">%d compra</item>
+        <item quantity="other">%d compras</item>
+    </plurals>
+    <plurals name="product_count">
+        <item quantity="one">%d producto</item>
+        <item quantity="other">%d productos</item>
+    </plurals>
+
+    <!-- Listas -->
+    <string-array name="weekdays">
+        <item>Lun</item>
+        <item>Mar</item>
+        <item>Mié</item>
+        <item>Jue</item>
+        <item>Vie</item>
+        <item>Sáb</item>
+        <item>Dom</item>
+    </string-array>
+    <string-array name="chat_suggestions">
+        <item>¿Cuánto gasté este mes?</item>
+        <item>¿En qué producto gasto más?</item>
+        <item>¿Cómo puedo ahorrar?</item>
+    </string-array>
 </resources>

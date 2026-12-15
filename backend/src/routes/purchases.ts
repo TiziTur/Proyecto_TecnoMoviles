@@ -7,19 +7,23 @@ import { toPurchaseJson } from '../lib/json';
 const router = Router();
 router.use(authMiddleware);
 
-// GET /purchases — todas las compras, de la más nueva a la más vieja
+// GET /purchases — todas las compras con sus productos, de la más nueva a la más vieja
 router.get('/', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const result = await pool.query(
-      `SELECT p.*, COUNT(pr.id) AS product_count
-       FROM purchases p
-       LEFT JOIN products pr ON pr.purchase_id = p.id
-       WHERE p.user_id = $1
-       GROUP BY p.id
-       ORDER BY p.purchase_date DESC, p.purchase_time DESC`,
+    const purchases = await pool.query(
+      'SELECT * FROM purchases WHERE user_id = $1 ORDER BY purchase_date DESC, purchase_time DESC',
       [req.userId]
     );
-    res.json(result.rows.map(row => toPurchaseJson(row)));
+    const products = await pool.query(
+      `SELECT pr.* FROM products pr
+       JOIN purchases p ON p.id = pr.purchase_id
+       WHERE p.user_id = $1
+       ORDER BY pr.id`,
+      [req.userId]
+    );
+    res.json(purchases.rows.map(purchase =>
+      toPurchaseJson(purchase, products.rows.filter(product => product.purchase_id === purchase.id))
+    ));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Error interno del servidor' });
@@ -81,14 +85,15 @@ router.put('/:id', async (req: AuthRequest, res: Response): Promise<void> => {
            purchase_time = COALESCE($2, purchase_time),
            supermarket   = COALESCE($3, supermarket)
        WHERE id = $4 AND user_id = $5
-       RETURNING *, (SELECT COUNT(*) FROM products WHERE purchase_id = purchases.id) AS product_count`,
+       RETURNING *`,
       [purchase_date, purchase_time, supermarket, req.params.id, req.userId]
     );
     if (result.rows.length === 0) {
       res.status(404).json({ error: 'Compra no encontrada' });
       return;
     }
-    res.json(toPurchaseJson(result.rows[0]));
+    const products = await pool.query('SELECT * FROM products WHERE purchase_id = $1 ORDER BY id', [req.params.id]);
+    res.json(toPurchaseJson(result.rows[0], products.rows));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Error interno del servidor' });

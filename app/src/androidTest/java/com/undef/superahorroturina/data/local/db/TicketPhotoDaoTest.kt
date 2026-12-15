@@ -1,3 +1,4 @@
+// Tests de la tabla de fotos de tickets, con una base de datos temporal en memoria.
 package com.undef.superahorroturina.data.local.db
 
 import androidx.room.Room
@@ -44,12 +45,12 @@ class TicketPhotoDaoTest {
     )
 
     @Test
-    fun insertAll_y_getByPurchaseId_devuelve_las_fotos_ordenadas() = runBlocking {
+    fun las_fotos_se_devuelven_en_el_orden_en_que_se_agregaron() = runBlocking {
         purchaseDao.upsert(samplePurchase(1))
         ticketPhotoDao.insertAll(
             listOf(
-                TicketPhotoEntity(purchaseId = 1, filePath = "/foo/2.jpg", displayOrder = 1, capturedAt = 1000L),
-                TicketPhotoEntity(purchaseId = 1, filePath = "/foo/1.jpg", displayOrder = 0, capturedAt = 1000L)
+                TicketPhotoEntity(purchaseId = 1, filePath = "/foo/1.jpg", displayOrder = 0, capturedAt = 1000L),
+                TicketPhotoEntity(purchaseId = 1, filePath = "/foo/2.jpg", displayOrder = 1, capturedAt = 1000L)
             )
         )
 
@@ -74,19 +75,32 @@ class TicketPhotoDaoTest {
     }
 
     @Test
-    fun deleteByPurchaseId_borra_solo_las_fotos_de_esa_compra() = runBlocking {
+    fun borrar_una_foto_no_toca_las_demas() = runBlocking {
         purchaseDao.upsert(samplePurchase(1))
-        purchaseDao.upsert(samplePurchase(2))
         ticketPhotoDao.insertAll(
             listOf(
                 TicketPhotoEntity(purchaseId = 1, filePath = "/foo/1.jpg", displayOrder = 0, capturedAt = 1000L),
-                TicketPhotoEntity(purchaseId = 2, filePath = "/foo/2.jpg", displayOrder = 0, capturedAt = 1000L)
+                TicketPhotoEntity(purchaseId = 1, filePath = "/foo/2.jpg", displayOrder = 1, capturedAt = 1000L)
             )
         )
 
-        ticketPhotoDao.deleteByPurchaseId(1)
+        val firstPhoto = ticketPhotoDao.getByPurchaseId(1).first()[0]
+        ticketPhotoDao.delete(firstPhoto.id)
 
-        assertTrue(ticketPhotoDao.getByPurchaseId(1).first().isEmpty())
-        assertEquals(1, ticketPhotoDao.getByPurchaseId(2).first().size)
+        val result = ticketPhotoDao.getByPurchaseId(1).first()
+        assertEquals(1, result.size)
+        assertEquals("/foo/2.jpg", result[0].filePath)
+    }
+
+    @Test
+    fun actualizar_la_compra_no_borra_sus_fotos() = runBlocking {
+        purchaseDao.upsert(samplePurchase(1))
+        ticketPhotoDao.insertAll(
+            listOf(TicketPhotoEntity(purchaseId = 1, filePath = "/foo/1.jpg", displayOrder = 0, capturedAt = 1000L))
+        )
+
+        purchaseDao.upsert(samplePurchase(1).copy(total = 500.0))
+
+        assertEquals(1, ticketPhotoDao.getByPurchaseId(1).first().size)
     }
 }

@@ -1,5 +1,4 @@
-// Interfaz Retrofit con todos los endpoints del backend.
-// Cada función es suspend para usarse desde coroutines en los repositorios.
+// Todas las rutas del servidor. Retrofit convierte cada función en un pedido HTTP.
 package com.undef.superahorroturina.data.network
 
 import com.undef.superahorroturina.data.network.dto.*
@@ -8,28 +7,25 @@ import retrofit2.http.*
 
 interface ApiService {
 
-    // ── Auth ──────────────────────────────────────────────────
+    // ── Inicio de sesión ──
     @POST("auth/login")
     suspend fun login(@Body body: LoginRequest): Response<AuthResponse>
 
     @POST("auth/register")
     suspend fun register(@Body body: RegisterRequest): Response<AuthResponse>
 
-    // ── Users ─────────────────────────────────────────────────
-    @GET("users/me")
-    suspend fun getMe(@Header("Authorization") token: String): Response<UserDto>
-
+    // ── Usuario ──
     @PUT("users/me")
     suspend fun updateMe(
         @Header("Authorization") token: String,
         @Body body: UpdateUserRequest
     ): Response<UserDto>
 
-    // ── Supermarkets ──────────────────────────────────────────
+    // ── Supermercados ──
     @GET("supermarkets")
     suspend fun getSupermarkets(): Response<List<SupermarketDto>>
 
-    // ── Purchases ─────────────────────────────────────────────
+    // ── Compras ──
     @GET("purchases")
     suspend fun getPurchases(
         @Header("Authorization") token: String
@@ -44,14 +40,14 @@ interface ApiService {
     @POST("purchases")
     suspend fun createPurchase(
         @Header("Authorization") token: String,
-        @Body body: CreatePurchaseRequest
+        @Body body: PurchaseRequest
     ): Response<PurchaseDto>
 
     @PUT("purchases/{id}")
     suspend fun updatePurchase(
         @Header("Authorization") token: String,
         @Path("id") id: Int,
-        @Body body: UpdatePurchaseRequest
+        @Body body: PurchaseRequest
     ): Response<PurchaseDto>
 
     @DELETE("purchases/{id}")
@@ -60,18 +56,12 @@ interface ApiService {
         @Path("id") id: Int
     ): Response<Unit>
 
-    // ── Products ──────────────────────────────────────────────
-    @GET("purchases/{purchaseId}/products")
-    suspend fun getProducts(
-        @Header("Authorization") token: String,
-        @Path("purchaseId") purchaseId: Int
-    ): Response<List<ProductDto>>
-
+    // ── Productos ──
     @POST("purchases/{purchaseId}/products")
     suspend fun createProduct(
         @Header("Authorization") token: String,
         @Path("purchaseId") purchaseId: Int,
-        @Body body: CreateProductRequest
+        @Body body: ProductRequest
     ): Response<ProductDto>
 
     @PUT("purchases/{purchaseId}/products/{productId}")
@@ -79,7 +69,7 @@ interface ApiService {
         @Header("Authorization") token: String,
         @Path("purchaseId") purchaseId: Int,
         @Path("productId") productId: Int,
-        @Body body: UpdateProductRequest
+        @Body body: ProductRequest
     ): Response<ProductDto>
 
     @DELETE("purchases/{purchaseId}/products/{productId}")
@@ -89,7 +79,7 @@ interface ApiService {
         @Path("productId") productId: Int
     ): Response<Unit>
 
-    // ── Ticket OCR ────────────────────────────────────────────
+    // ── Lectura de ticket con IA ──
     @POST("purchases/{purchaseId}/scan-ticket")
     suspend fun scanTicket(
         @Header("Authorization") token: String,
@@ -97,14 +87,14 @@ interface ApiService {
         @Body body: ScanTicketRequest
     ): Response<ScanTicketResponse>
 
-    // ── Chat IA ───────────────────────────────────────────────
+    // ── Chat con IA ──
     @POST("chat")
     suspend fun chat(
         @Header("Authorization") token: String,
         @Body body: ChatRequest
     ): Response<ChatResponse>
 
-    // ── Comparativa de precios ────────────────────────────────
+    // ── Comparativa de precios ──
     @GET("prices/compare")
     suspend fun getPriceComparisons(
         @Header("Authorization") token: String,
@@ -122,14 +112,14 @@ interface ApiService {
         @Header("Authorization") token: String
     ): Response<CheapestSummaryResponse>
 
-    // ── Comparativa de compra completa contra SEPA ────────────
+    // ── Comparar una compra en otros supermercados ──
     @GET("purchases/{purchaseId}/compare")
     suspend fun comparePurchase(
         @Header("Authorization") token: String,
         @Path("purchaseId") purchaseId: Int
     ): Response<PurchaseComparisonResponse>
 
-    // ── Matching ticket → seed ─────────────────────────────────
+    // ── Vincular productos con el catálogo ──
     @POST("products/match-seed")
     suspend fun matchSeedProducts(
         @Header("Authorization") token: String,

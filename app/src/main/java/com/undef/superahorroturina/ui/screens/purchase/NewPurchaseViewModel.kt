@@ -1,8 +1,7 @@
-// ViewModel de nueva/editar compra conectado al PurchaseRepository real.
-// Al crear una compra nueva, se guarda primero el encabezado (supermercado, fecha, hora)
-// y los productos se agregan después en ProductFormScreen.
+// Lógica del formulario de compra. Sirve para crear una compra nueva y para editar una existente.
 package com.undef.superahorroturina.ui.screens.purchase
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.undef.superahorroturina.data.repository.ApiResult
@@ -13,99 +12,72 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 
 @HiltViewModel
 class NewPurchaseViewModel @Inject constructor(
     private val purchaseRepository: PurchaseRepository,
-    private val supermarketRepository: SupermarketRepository
+    private val supermarketRepository: SupermarketRepository,
+    savedStateHandle: SavedStateHandle
 ) : ViewModel() {
+
+    // Viene en la ruta solo cuando se edita. Si es null, es una compra nueva.
+    private val purchaseId: Int? = savedStateHandle["purchaseId"]
+    val isEditing = purchaseId != null
 
     private val _uiState = MutableStateFlow(NewPurchaseUiState())
     val uiState: StateFlow<NewPurchaseUiState> = _uiState.asStateFlow()
 
-    // ID de la compra que se está editando (null = nueva)
-    private var editingPurchaseId: Int? = null
-
     init {
         loadSupermarkets()
-        // Pre-cargar fecha y hora actuales para nueva compra
-        val today = LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
-        val now   = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
-        _uiState.value = _uiState.value.copy(date = today, time = now)
+        if (purchaseId != null) loadPurchase(purchaseId)
     }
 
-    // Room es la fuente de verdad para el dropdown: se observa el Flow de caché (siempre
-    // disponible, incluso offline) y en paralelo se dispara un refresh contra la API que
-    // actualiza esa misma caché — la UI nunca lee la respuesta de red directamente.
+    // Muestra los supermercados guardados en Room y, mientras tanto, pide la lista al servidor.
     private fun loadSupermarkets() {
-        supermarketRepository.getSupermarketsFlow()
-            .onEach { names -> _uiState.value = _uiState.value.copy(supermarketList = names) }
-            .launchIn(viewModelScope)
-
         viewModelScope.launch {
-            supermarketRepository.refreshSupermarkets()
+            supermarketRepository.getSupermarketsFlow().collect { names ->
+                _uiState.update { it.copy(supermarkets = names) }
+            }
         }
+        viewModelScope.launch { supermarketRepository.refreshSupermarkets() }
     }
 
-    fun loadPurchase(purchaseId: Int?) {
-        if (purchaseId == null) return
-        editingPurchaseId = purchaseId
+    // Completa el formulario con los datos de la compra a editar.
+    private fun loadPurchase(id: Int) {
         viewModelScope.launch {
-            when (val result = purchaseRepository.getPurchase(purchaseId)) {
-                is ApiResult.Success -> {
-                    val p = result.data
-                    _uiState.value = _uiState.value.copy(
-                        supermarket = p.supermarket,
-                        date        = p.date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")),
-                        time        = p.time.format(DateTimeFormatter.ofPattern("HH:mm")),
-                        products    = p.products
-                    )
-                }
-                is ApiResult.Error -> { /* mantiene estado actual */ }
+            val purchase = purchaseRepository.getPurchaseFlow(id).first() ?: return@launch
+            _uiState.update {
+                it.copy(supermarket = purchase.supermarket, date = purchase.date, time = purchase.time)
             }
         }
     }
 
-    fun onSupermarketChange(value: String)          { _uiState.value = _uiState.value.copy(supermarket = value) }
-    fun onDateChange(value: String)                 { _uiState.value = _uiState.value.copy(date = value) }
-    fun onTimeChange(value: String)                 { _uiState.value = _uiState.value.copy(time = value) }
-    fun onDropdownExpandedChange(expanded: Boolean) { _uiState.value = _uiState.value.copy(dropdownExpanded = expanded) }
+    fun onSupermarketChange(value: String) = _uiState.update { it.copy(supermarket = value) }
+    fun onDateChange(value: LocalDate) = _uiState.update { it.copy(date = value) }
+    fun onTimeChange(value: LocalTime) = _uiState.update { it.copy(time = value) }
 
-    fun onSave(onSuccess: (Int?) -> Unit) {
+    // Guarda la compra. onSaved recibe el id, para poder abrir su detalle.
+    fun save(onSaved: (Int) -> Unit) {
         val state = _uiState.value
-        if (state.supermarket.isBlank() || state.date.isBlank()) return
-
-        // Convertir fecha dd/MM/yyyy → yyyy-MM-dd para el backend
-        val dateFmt = runCatching {
-            val parsed = java.time.LocalDate.parse(state.date, DateTimeFormatter.ofPattern("dd/MM/yyyy"))
-            parsed.format(DateTimeFormatter.ISO_LOCAL_DATE)
-        }.getOrElse { state.date }
-
-        val timeFmt = if (state.time.length == 5) "${state.time}:00" else state.time
-
         viewModelScope.launch {
-            _uiState.value = state.copy(isSaving = true)
-            val result = if (editingPurchaseId != null) {
-                purchaseRepository.updatePurchase(editingPurchaseId!!, state.supermarket, dateFmt, timeFmt)
+            _uiState.update { it.copy(isSaving = true, error = "") }
+
+            val result = if (purchaseId == null) {
+                purchaseRepository.createPurchase(state.supermarket, state.date, state.time)
             } else {
-                purchaseRepository.createPurchase(state.supermarket, dateFmt, timeFmt)
+                purchaseRepository.updatePurchase(purchaseId, state.supermarket, state.date, state.time)
             }
+
+            _uiState.update { it.copy(isSaving = false) }
             when (result) {
-                is ApiResult.Success -> {
-                    val newId = result.data.id
-                    _uiState.value = _uiState.value.copy(isSaving = false, savedPurchaseId = newId)
-                    onSuccess(if (editingPurchaseId == null) newId else null)
-                }
-                is ApiResult.Error -> {
-                    _uiState.value = _uiState.value.copy(isSaving = false, saveError = result.message)
-                }
+                is ApiResult.Success -> onSaved(result.data)
+                is ApiResult.Error -> _uiState.update { it.copy(error = result.message) }
             }
         }
     }

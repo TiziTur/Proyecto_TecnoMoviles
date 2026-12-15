@@ -1,7 +1,6 @@
-// ViewModel de registro conectado al AuthRepository real.
+// Lógica del registro: controla los datos y crea la cuenta.
 package com.undef.superahorroturina.ui.screens.auth
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.undef.superahorroturina.data.repository.ApiResult
@@ -11,6 +10,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -22,49 +22,41 @@ class RegisterViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(RegisterUiState())
     val uiState: StateFlow<RegisterUiState> = _uiState.asStateFlow()
 
-    fun onFirstNameChange(value: String)        { _uiState.value = _uiState.value.copy(firstName = value, apiError = "") }
-    fun onLastNameChange(value: String)         { _uiState.value = _uiState.value.copy(lastName = value, apiError = "") }
-    fun onEmailChange(value: String)            { _uiState.value = _uiState.value.copy(email = value, apiError = "") }
-    fun onPhoneChange(value: String)            { _uiState.value = _uiState.value.copy(phone = value) }
-    fun onPasswordChange(value: String)         { _uiState.value = _uiState.value.copy(password = value, passwordError = false) }
-    fun onConfirmPasswordChange(value: String)  { _uiState.value = _uiState.value.copy(confirmPassword = value, passwordError = false) }
-    fun onTogglePasswordVisibility()            { _uiState.value = _uiState.value.copy(showPassword = !_uiState.value.showPassword) }
+    fun onFirstNameChange(value: String) = _uiState.update { it.copy(firstName = value, error = "") }
+    fun onLastNameChange(value: String) = _uiState.update { it.copy(lastName = value, error = "") }
+    fun onEmailChange(value: String) = _uiState.update { it.copy(email = value, error = "") }
+    fun onPhoneChange(value: String) = _uiState.update { it.copy(phone = value, error = "") }
+    fun onPasswordChange(value: String) = _uiState.update { it.copy(password = value, error = "") }
+    fun onConfirmPasswordChange(value: String) = _uiState.update { it.copy(confirmPassword = value, error = "") }
 
-    fun onRegister(onSuccess: () -> Unit) {
+    fun register(onSuccess: () -> Unit) {
         val state = _uiState.value
-        Log.d("RegisterVM", "onRegister llamado — fn='${state.firstName}' ln='${state.lastName}' email='${state.email}' pw.len=${state.password.length}")
-        if (state.firstName.isBlank() || state.lastName.isBlank() || state.email.isBlank()) {
-            Log.w("RegisterVM", "Validación falló: campos vacíos")
-            _uiState.value = state.copy(apiError = "Completá nombre, apellido y email")
-            return
-        }
-        if (state.password != state.confirmPassword) {
-            Log.w("RegisterVM", "Validación falló: contraseñas no coinciden")
-            _uiState.value = state.copy(passwordError = true)
-            return
-        }
-        if (state.password.length < 6) {
-            Log.w("RegisterVM", "Validación falló: contraseña muy corta (${state.password.length})")
-            _uiState.value = state.copy(passwordError = true)
+        val formError = validate(state)
+        if (formError.isNotEmpty()) {
+            _uiState.update { it.copy(error = formError) }
             return
         }
 
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true, apiError = "")
-            Log.d("RegisterVM", "Llamando register: ${state.email}")
-            when (val result = authRepository.register(
-                state.firstName, state.lastName, state.email, state.password, state.phone
-            )) {
-                is ApiResult.Success -> {
-                    Log.d("RegisterVM", "Register OK")
-                    _uiState.value = _uiState.value.copy(isLoading = false)
-                    onSuccess()
-                }
-                is ApiResult.Error -> {
-                    Log.e("RegisterVM", "Register ERROR: ${result.message}")
-                    _uiState.value = _uiState.value.copy(isLoading = false, apiError = result.message)
-                }
+            _uiState.update { it.copy(isLoading = true) }
+            val result = authRepository.register(
+                state.firstName.trim(), state.lastName.trim(), state.email.trim(), state.password, state.phone.trim()
+            )
+            _uiState.update { it.copy(isLoading = false) }
+
+            when (result) {
+                is ApiResult.Success -> onSuccess()
+                is ApiResult.Error -> _uiState.update { it.copy(error = result.message) }
             }
         }
+    }
+
+    // Devuelve el primer error del formulario, o vacío si está todo bien.
+    private fun validate(state: RegisterUiState): String = when {
+        state.firstName.isBlank() || state.lastName.isBlank() -> "Completá tu nombre y apellido"
+        !state.email.contains("@") -> "Ingresá un correo válido"
+        state.password.length < 6 -> "La contraseña tiene que tener al menos 6 caracteres"
+        state.password != state.confirmPassword -> "Las contraseñas no coinciden"
+        else -> ""
     }
 }

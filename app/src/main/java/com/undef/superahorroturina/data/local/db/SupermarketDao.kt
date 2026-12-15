@@ -1,27 +1,17 @@
+// Consultas de la tabla de supermercados.
 package com.undef.superahorroturina.data.local.db
 
-import androidx.room.*
+import androidx.room.Dao
+import androidx.room.Query
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface SupermarketDao {
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insertAll(supermarkets: List<SupermarketEntity>)
 
-    @Query("SELECT * FROM supermarkets ORDER BY name ASC")
+    @Query("SELECT * FROM supermarkets ORDER BY name")
     fun getAll(): Flow<List<SupermarketEntity>>
 
-    @Query("SELECT COUNT(*) FROM supermarkets")
-    suspend fun count(): Int
-
-    @Query("DELETE FROM supermarkets")
-    suspend fun deleteAll()
-
-    // Reemplaza todo el contenido por la lista fresca del servidor — evita que queden
-    // supermercados viejos en caché si el servidor deja de devolverlos.
-    @Transaction
-    suspend fun replaceAll(supermarkets: List<SupermarketEntity>) {
-        deleteAll()
-        insertAll(supermarkets)
-    }
+    @Upsert
+    suspend fun upsertAll(supermarkets: List<SupermarketEntity>)
 }
