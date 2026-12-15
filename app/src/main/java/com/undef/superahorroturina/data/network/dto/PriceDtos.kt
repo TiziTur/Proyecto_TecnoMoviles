@@ -26,8 +26,7 @@ data class PriceComparisonResponse(
     val brands: List<String>,
     val total: Int,
     val hasMore: Boolean,
-    val source: String,
-    val lastUpdated: String?
+    val source: String // de dónde salen los precios y de qué fecha son
 )
 
 // ── Supermercado más barato en general ──────────────────

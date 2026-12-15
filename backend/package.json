@@ -7,7 +7,7 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "dev": "ts-node src/index.ts",
-    "test": "node -r ts-node/register/transpile-only --test test/ticketReader.test.ts test/names.test.ts",
+    "test": "node -r ts-node/register/transpile-only --test test/ticketReader.test.ts test/names.test.ts test/sepaImport.test.ts",
     "seed:sepa": "ts-node src/scripts/sepaImport.ts",
     "probar-ticket": "ts-node src/scripts/probarTicket.ts"
   },
@@ -27,9 +27,8 @@
     "@types/node": "^20.11.0",
     "@types/pg": "^8.11.0",
     "@types/unzipper": "^0.10.11",
-    "csv-parse": "^7.0.0",
     "ts-node": "^10.9.2",
     "typescript": "^5.3.3",
-    "unzipper": "^0.12.3"
+    "unzipper": "^0.12.5"
   }
 }

@@ -80,7 +80,7 @@ class TicketViewModel @Inject constructor(
 
     // Busca cada producto en el catálogo de precios y arma la lista para revisar.
     private suspend fun prepareConfirmation(ticket: ScanTicketResponse): TicketScanState {
-        val matches = ticketRepository.matchWithCatalog(ticket.products.map { it.name })
+        val matches = ticketRepository.matchWithCatalog(ticket.products)
         val items = ticket.products.mapIndexed { index, product ->
             val match = matches.getOrNull(index)
             ScannedProductUi(

@@ -3,7 +3,7 @@ import { Router, Response } from 'express';
 import pool from '../db';
 import { cleanSupermarketName } from '../lib/productNames';
 import { authMiddleware, AuthRequest } from '../middleware/auth';
-import { searchCatalog, CatalogRow } from '../lib/catalogSearch';
+import { matchWithCatalog, CatalogRow } from '../lib/catalogSearch';
 
 const router = Router({ mergeParams: true });
 router.use(authMiddleware);
@@ -17,26 +17,24 @@ interface ComparedProduct {
   pricesBySupermarket: Map<string, CatalogRow>;
 }
 
-// Busca los precios de un producto en el catálogo.
-// Si el usuario ya lo vinculó, usa ese producto exacto; si no, el que más se parece.
+// Busca los precios de un producto en el catálogo: usa el producto que vinculó el usuario
+// o, si no hay vínculo, el que coincide por código de barras o por nombre.
 async function findPrices(product: any): Promise<Map<string, CatalogRow>> {
-  let rows: CatalogRow[];
-  if (product.seed_product_name) {
-    const result = await pool.query(
-      'SELECT product_name, supermarket, price FROM reference_prices WHERE product_name = $1',
-      [product.seed_product_name]
-    );
-    rows = result.rows.map(row => ({ ...row, price: parseFloat(row.price) }));
-  } else {
-    rows = await searchCatalog(product.name);
+  let rows = await findRows(product.seed_product_name);
+  if (rows.length === 0) {
+    const match = await matchWithCatalog(product.name, product.code);
+    rows = await findRows(match.seedMatch);
   }
+  return new Map(rows.map(row => [row.supermarket, row]));
+}
 
-  // Las filas vienen de mejor a peor coincidencia: se queda con la primera de cada supermercado.
-  const prices = new Map<string, CatalogRow>();
-  for (const row of rows) {
-    if (!prices.has(row.supermarket)) prices.set(row.supermarket, row);
-  }
-  return prices;
+// Precio de un producto del catálogo en cada supermercado.
+async function findRows(catalogName: string | null): Promise<CatalogRow[]> {
+  const result = await pool.query(
+    'SELECT product_name, supermarket, price FROM reference_prices WHERE product_name = $1',
+    [catalogName]
+  );
+  return result.rows.map(row => ({ ...row, price: parseFloat(row.price) }));
 }
 
 // Suma la compra completa a precios de un supermercado.

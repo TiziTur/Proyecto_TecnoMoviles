@@ -13,6 +13,7 @@ import chatRoutes from './routes/chat';
 import priceRoutes from './routes/prices';
 import purchaseComparisonRoutes from './routes/purchaseComparison';
 import catalogRoutes from './routes/catalog';
+import { updatePricesIfOld } from './lib/priceUpdater';
 
 dotenv.config();
 
@@ -42,4 +43,5 @@ app.use('/products', catalogRoutes);
 
 app.listen(PORT, () => {
   console.log(`API de Klarity corriendo en puerto ${PORT}`);
+  updatePricesIfOld();
 });

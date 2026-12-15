@@ -24,6 +24,9 @@ const CATEGORIES: Array<{ name: string; keywords: string }> = [
   { name: 'Almacén', keywords: 'arroz|fideos|tallarines|.oquis|polenta|harina|legumbre|lenteja|garbanzo|poroto|soja.*grano|maiz.*seco|fecula|almid.n|yerba|cafe|\\bte\\b|\\bmate\\b' }
 ];
 
+// Las expresiones se arman una sola vez, porque se usan con miles de productos.
+const PATTERNS = CATEGORIES.map(c => ({ name: c.name, pattern: new RegExp(c.keywords) }));
+
 // Pasa a minúsculas y saca las tildes: "Lácteo" -> "lacteo".
 export function removeAccents(text: string): string {
   return text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -32,7 +35,7 @@ export function removeAccents(text: string): string {
 // Devuelve la categoría de un producto. Si ninguna coincide, es "Alimento".
 export function detectCategory(productName: string): string {
   const name = removeAccents(productName);
-  const category = CATEGORIES.find(c => new RegExp(c.keywords).test(name));
+  const category = PATTERNS.find(c => c.pattern.test(name));
   return category?.name ?? 'Alimento';
 }
 

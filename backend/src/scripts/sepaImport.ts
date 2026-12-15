@@ -1,262 +1,219 @@
-// sepaImport.ts — Carga los precios de referencia en la base de datos.
-// Descarga el archivo diario del SEPA (Precios Claros), lo descomprime y guarda los productos.
-// El archivo es un ZIP con otros ZIP adentro: uno por cadena, con comercio.csv y productos.csv.
-// Uso: npm run seed:sepa
-import * as https from 'https';
-import * as http from 'http';
+// sepaImport.ts — Actualiza los precios de referencia con el archivo diario del SEPA (Precios Claros).
+// Lo ejecuta el servidor cuando los precios quedan viejos. A mano: npm run seed:sepa
+//
+// El archivo es un ZIP que adentro tiene un ZIP por cadena, y cada uno trae:
+//   comercio.csv  -> nombres de los supermercados de la cadena
+//   productos.csv -> precio de cada producto en cada sucursal
+//
+// Pasos: descargar -> leer las cadenas conocidas -> quedarse con lo comparable -> guardar.
 import * as fs from 'fs';
-import * as path from 'path';
 import * as os from 'os';
+import * as path from 'path';
+import * as readline from 'readline';
+import { Readable } from 'stream';
+import { pipeline } from 'stream/promises';
 import unzipper from 'unzipper';
 import pool from '../db';
-import dotenv from 'dotenv';
 
-dotenv.config();
+const DATASET_URL = process.env.SEPA_URL ?? 'https://datos.produccion.gob.ar/api/3/action/package_show?id=sepa-precios';
+const MAX_PRODUCTS = 20_000;  // los que más cadenas venden; más haría lentas las búsquedas
+const MAX_PRICE = 100_000;    // por encima suelen ser electrodomésticos
 
-// Un precio de un producto en un supermercado.
-interface SepaRow {
-  product_name: string;
+// Supermercados que se comparan, y cómo reconocerlos en el archivo.
+const CHAINS = [
+  { name: 'Carrefour', pattern: /carrefour/i },
+  { name: 'Coto', pattern: /\bcoto\b/i },
+  { name: 'Jumbo', pattern: /jumbo/i },
+  { name: 'Disco', pattern: /\bdisco\b/i },
+  { name: 'Vea', pattern: /\bvea\b/i },
+  { name: 'Dia', pattern: /\bd[ií]a\b/i },
+  { name: 'Changomas', pattern: /chango/i },
+  { name: 'La Anónima', pattern: /an[oó]nima/i },
+  { name: 'Cooperativa Obrera', pattern: /cooperativa obrera/i },
+  { name: 'Libertad', pattern: /libertad/i },
+  { name: 'Super Mami', pattern: /mami|dinosaurio/i },
+  { name: 'Cordiez', pattern: /cordiez/i }
+];
+
+// Un producto, identificado por su código de barras, con sus precios en cada cadena.
+export interface SepaProduct {
+  code: string;
+  name: string;
+  brand: string;
+  prices: Map<string, { sum: number; count: number }>; // para promediar las sucursales
+}
+
+// ── Paso 1: descargar ─────────────────────────────────────
+
+async function downloadLatestFile(destination: string): Promise<void> {
+  const dataset = await (await fetch(DATASET_URL)).json() as any;
+  const newest = dataset.result.resources
+    .filter((file: any) => file.format === 'ZIP')
+    .sort((a: any, b: any) => b.last_modified.localeCompare(a.last_modified))[0];
+
+  console.log(`[sepa] Descargando "${newest.description}"...`);
+  const response = await fetch(newest.url);
+  if (!response.ok) throw new Error(`Error ${response.status} al descargar el archivo`);
+  await pipeline(Readable.fromWeb(response.body as any), fs.createWriteStream(destination));
+}
+
+// ── Paso 2: leer las cadenas ──────────────────────────────
+
+// Abre el ZIP principal y lee, de a uno, el ZIP de cada cadena.
+async function readAllChains(zipPath: string, tempFolder: string): Promise<Map<string, SepaProduct>> {
+  const products = new Map<string, SepaProduct>();
+  const mainZip = await unzipper.Open.file(zipPath);
+  const chainPath = path.join(tempFolder, 'cadena.zip');
+
+  for (const file of mainZip.files.filter(f => f.path.endsWith('.zip'))) {
+    try {
+      await pipeline(file.stream(), fs.createWriteStream(chainPath));
+      await readChain(chainPath, products);
+    } catch (err: any) {
+      console.error(`[sepa] Se saltea ${file.path}: ${err.message}`); // una cadena mal cargada no frena al resto
+    }
+  }
+  return products;
+}
+
+async function readChain(zipPath: string, products: Map<string, SepaProduct>): Promise<void> {
+  const zip = await unzipper.Open.file(zipPath);
+  const storesFile = zip.files.find(f => f.path === 'comercio.csv');
+  const productsFile = zip.files.find(f => f.path === 'productos.csv');
+  if (!storesFile || !productsFile) return;
+
+  // Una empresa puede tener varios supermercados (ej. Cencosud: Jumbo, Disco y Vea).
+  const chainById = new Map<string, string>();
+  const stores = (await storesFile.buffer()).toString('utf8').split('\n').map(line => line.split('|'));
+  const idColumn = stores[0].indexOf('id_bandera');
+  const nameColumn = stores[0].indexOf('comercio_bandera_nombre');
+  for (const row of stores.slice(1)) {
+    const chain = CHAINS.find(c => c.pattern.test(row[nameColumn] ?? ''));
+    if (chain) chainById.set(row[idColumn], chain.name);
+  }
+  if (chainById.size === 0) return; // no es una cadena conocida
+
+  // El archivo de productos es muy grande: se lee línea por línea para no llenar la memoria.
+  let columns: string[] | null = null;
+  for await (const line of readline.createInterface({ input: productsFile.stream() })) {
+    const values = line.split('|');
+    if (!columns) {
+      columns = values;
+      continue;
+    }
+    const get = (column: string) => values[columns!.indexOf(column)]?.trim() ?? '';
+    const chain = chainById.get(get('id_bandera'));
+    const price = parseFloat(get('productos_precio_lista'));
+    if (chain && price > 0 && get('productos_ean') === '1') {
+      addPrice(products, get('id_producto'), get('productos_descripcion'), get('productos_marca'), chain, price);
+    }
+  }
+  console.log(`[sepa] Leído: ${[...new Set(chainById.values())].join(', ')}`);
+}
+
+function addPrice(
+  products: Map<string, SepaProduct>, code: string, name: string, brand: string, chain: string, price: number
+): void {
+  let product = products.get(code);
+  if (!product) {
+    product = { code, name, brand, prices: new Map() };
+    products.set(code, product);
+  }
+  if (name.length > product.name.length) product.name = name; // se queda con el nombre más completo
+
+  const current = product.prices.get(chain) ?? { sum: 0, count: 0 };
+  product.prices.set(chain, { sum: current.sum + price, count: current.count + 1 });
+}
+
+// ── Paso 3: quedarse con lo que se puede comparar ─────────
+
+export interface PriceRow {
+  code: string;
+  name: string;
   brand: string;
   supermarket: string;
   price: number;
-  province: string;
 }
 
-const MAX_ROWS_PER_ZIP = 5_000;  // productos por cadena (suficiente para demo)
-const MAX_TOTAL_ROWS   = 60_000; // tope global para no saturar memoria
+export function chooseComparable(products: SepaProduct[]): PriceRow[] {
+  const usedNames = new Set<string>(); // el nombre no se puede repetir entre dos productos
+  const rows: PriceRow[] = [];
+  let count = 0;
 
-// Descarga un archivo siguiendo las redirecciones.
-function download(url: string, dest: string, redirects = 0): Promise<void> {
-  if (redirects > 5) return Promise.reject(new Error('Too many redirects'));
-  return new Promise((resolve, reject) => {
-    const proto = url.startsWith('https') ? https : http;
-    const file = fs.createWriteStream(dest);
-    file.on('error', err => { fs.unlink(dest, () => {}); reject(err); });
-    const req = proto.get(url, { headers: { 'User-Agent': 'SuperAhorro/1.0' } }, res => {
-      if (res.statusCode === 301 || res.statusCode === 302) {
-        file.close();
-        fs.unlink(dest, () => {});
-        if (!res.headers.location) { reject(new Error('Redirect without Location header')); return; }
-        download(res.headers.location, dest, redirects + 1).then(resolve).catch(reject);
-        return;
-      }
-      if (res.statusCode !== 200) {
-        res.resume();
-        reject(new Error(`HTTP ${res.statusCode} al descargar ${url}`));
-        return;
-      }
-      res.pipe(file);
-      file.on('finish', () => file.close(() => resolve()));
-    });
-    req.on('error', err => { fs.unlink(dest, () => {}); reject(err); });
-  });
-}
+  // Primero los productos que se venden en más cadenas.
+  for (const product of [...products].sort((a, b) => b.prices.size - a.prices.size)) {
+    const prices = removeWrongPrices(averagePrices(product));
+    if (prices.length < 2 || prices.some(p => p.price > MAX_PRICE) || usedNames.has(product.name)) continue;
 
-// Consulta cuál es el archivo más nuevo publicado.
-async function getLatestZipUrl(): Promise<string> {
-  const data = await new Promise<string>((resolve, reject) => {
-    const req = https.get(
-      'https://datos.produccion.gob.ar/api/3/action/package_show?id=sepa-precios',
-      { headers: { 'User-Agent': 'SuperAhorro/1.0' } },
-      res => {
-        if (res.statusCode !== 200) {
-          res.resume();
-          reject(new Error(`CKAN API returned HTTP ${res.statusCode}`));
-          return;
-        }
-        let body = '';
-        res.on('data', c => body += c);
-        res.on('end', () => resolve(body));
-        res.on('error', reject);
-      }
-    );
-    req.on('error', reject);
-  });
-  const pkg = JSON.parse(data);
-  const resources: any[] = pkg?.result?.resources ?? [];
-  const zips = resources.filter((r: any) => (r.format ?? '').toUpperCase() === 'ZIP' && r.url);
-  if (zips.length === 0) throw new Error('No se encontraron recursos ZIP en el dataset SEPA');
-  zips.sort((a: any, b: any) =>
-    new Date(b.last_modified ?? 0).getTime() - new Date(a.last_modified ?? 0).getTime()
-  );
-  console.log(`  Recurso: ${zips[0].name ?? zips[0].url}`);
-  return zips[0].url as string;
-}
-
-// Junta un archivo que llega por partes.
-function bufferStream(stream: NodeJS.ReadableStream): Promise<Buffer> {
-  return new Promise((resolve, reject) => {
-    const chunks: Buffer[] = [];
-    stream.on('data', (chunk: Buffer) => chunks.push(chunk));
-    stream.on('end', () => resolve(Buffer.concat(chunks)));
-    stream.on('error', reject);
-  });
-}
-
-// Lee el ZIP de una cadena: comercio.csv tiene los nombres y productos.csv los precios.
-async function processInnerZip(innerBuf: Buffer, zipName: string): Promise<SepaRow[]> {
-  const dir = await unzipper.Open.buffer(innerBuf);
-
-  // 1. comercio.csv → Map<id_bandera, bandera_nombre>
-  const banderas = new Map<string, string>();
-  const comercioFile = dir.files.find(f => f.path === 'comercio.csv');
-  if (comercioFile) {
-    const text = (await comercioFile.buffer()).toString('utf8').replace(/^﻿/, '');
-    const lines = text.split('\n');
-    const headers = lines[0].split('|');
-    const idBanderaIdx = headers.indexOf('id_bandera');
-    const nombreIdx    = headers.indexOf('comercio_bandera_nombre');
-    for (let i = 1; i < lines.length; i++) {
-      const cols = lines[i].split('|');
-      const id     = cols[idBanderaIdx]?.trim();
-      const nombre = cols[nombreIdx]?.trim();
-      if (id && nombre) banderas.set(id, nombre);
+    usedNames.add(product.name);
+    for (const { supermarket, price } of prices) {
+      rows.push({ code: product.code, name: product.name, brand: product.brand, supermarket, price });
     }
-  }
-
-  // 2. productos.csv → SepaRow[]
-  const rows: SepaRow[] = [];
-  const productosFile = dir.files.find(f => f.path === 'productos.csv');
-  if (!productosFile) return rows;
-
-  const text = (await productosFile.buffer()).toString('utf8').replace(/^﻿/, '');
-  const lines = text.split('\n');
-  if (lines.length < 2) return rows;
-
-  const headers    = lines[0].split('|');
-  const idBanderaIdx = headers.indexOf('id_bandera');
-  const descIdx      = headers.indexOf('productos_descripcion');
-  const marcaIdx     = headers.indexOf('productos_marca');
-  const precioIdx    = headers.indexOf('productos_precio_lista');
-
-  if (descIdx < 0 || precioIdx < 0) {
-    console.log(`   → Headers no reconocidos en ${path.basename(zipName)}: ${headers.join(', ')}`);
-    return rows;
-  }
-
-  for (let i = 1; i < lines.length; i++) {
-    if (rows.length >= MAX_ROWS_PER_ZIP) break;
-    const line = lines[i].trim();
-    if (!line) continue;
-    const cols   = line.split('|');
-    const name   = cols[descIdx]?.trim();
-    const idBan  = idBanderaIdx >= 0 ? cols[idBanderaIdx]?.trim() : '';
-    const market = banderas.get(idBan) || idBan;
-    const brand  = marcaIdx >= 0 ? (cols[marcaIdx]?.trim() || '') : '';
-    const price  = parseFloat((cols[precioIdx] ?? '').replace(',', '.').trim());
-    if (name && market && !isNaN(price) && price > 0) {
-      rows.push({ product_name: name, brand, supermarket: market, price, province: '' });
-    }
+    count++;
+    if (count === MAX_PRODUCTS) break;
   }
   return rows;
 }
 
-// Reemplaza todos los precios guardados por los nuevos.
-async function insertRows(rows: SepaRow[]): Promise<void> {
-  if (rows.length === 0) { console.log('Sin filas para insertar.'); return; }
+// Precio promedio entre las sucursales de cada cadena.
+function averagePrices(product: SepaProduct) {
+  return [...product.prices].map(([supermarket, { sum, count }]) => ({
+    supermarket,
+    price: Math.round((sum / count) * 100) / 100
+  }));
+}
+
+// Descarta precios mal cargados: menos de la mitad o más del doble que el precio del medio.
+function removeWrongPrices(prices: Array<{ supermarket: string; price: number }>) {
+  const sorted = prices.map(p => p.price).sort((a, b) => a - b);
+  const middle = sorted[Math.floor(sorted.length / 2)];
+  return prices.filter(p => p.price >= middle / 2 && p.price <= middle * 2);
+}
+
+// ── Paso 4: guardar ───────────────────────────────────────
+
+// Reemplaza todos los precios. Si algo falla, el ROLLBACK deja los que estaban.
+async function savePrices(rows: PriceRow[]): Promise<void> {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
     await client.query('DELETE FROM reference_prices');
-    const BATCH = 500;
-    let inserted = 0;
-    for (let i = 0; i < rows.length; i += BATCH) {
-      const batch  = rows.slice(i, i + BATCH);
-      const values = batch.map((_, j) => {
-        const b = j * 5;
-        return `($${b+1}, $${b+2}, $${b+3}, $${b+4}, $${b+5})`;
-      }).join(', ');
-      const params = batch.flatMap(r => [r.product_name, r.brand, r.supermarket, r.price, r.province]);
+    for (let i = 0; i < rows.length; i += 5000) {
+      const batch = rows.slice(i, i + 5000);
       await client.query(
-        `INSERT INTO reference_prices (product_name, brand, supermarket, price, province) VALUES ${values}`,
-        params
+        `INSERT INTO reference_prices (code, product_name, brand, supermarket, price)
+         SELECT * FROM UNNEST($1::text[], $2::text[], $3::text[], $4::text[], $5::numeric[])`,
+        [batch.map(r => r.code), batch.map(r => r.name), batch.map(r => r.brand),
+         batch.map(r => r.supermarket), batch.map(r => r.price)]
       );
-      inserted += batch.length;
-      process.stdout.write(`\r  Insertados: ${inserted}/${rows.length}`);
     }
     await client.query('COMMIT');
-    console.log(`\n✓ ${inserted} registros importados.`);
-  } catch (e) {
+  } catch (err) {
     await client.query('ROLLBACK');
-    throw e;
+    throw err;
   } finally {
     client.release();
   }
 }
 
 async function main() {
-  console.log('=== Seed SEPA — Precios Claros ===');
-  let zipPath: string | null = null;
+  const tempFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'sepa-'));
   try {
-    console.log('1. Obteniendo URL del ZIP...');
-    const zipUrl = await getLatestZipUrl();
-    zipPath = path.join(os.tmpdir(), `sepa_${Date.now()}.zip`);
-    console.log('2. Descargando ZIP...');
-    await download(zipUrl, zipPath);
-    console.log('3. Procesando ZIPs internos...');
-    const allRows: SepaRow[] = [];
-
-    // El outer ZIP contiene ZIPs internos (uno por comercio), no CSVs directamente
-    await new Promise<void>((resolve, reject) => {
-      const promises: Promise<void>[] = [];
-      fs.createReadStream(zipPath!)
-        .pipe(unzipper.Parse())
-        .on('entry', (entry: any) => {
-          const fileName: string = entry.path;
-          if (fileName.toLowerCase().endsWith('.zip') && allRows.length < MAX_TOTAL_ROWS) {
-            const p = bufferStream(entry).then(async buf => {
-              if (allRows.length >= MAX_TOTAL_ROWS) return;
-              try {
-                const rows = await processInnerZip(buf, fileName);
-                if (rows.length > 0) {
-                  process.stdout.write(`\r   ${rows.length} productos de ${path.basename(fileName).substring(0, 40)}...`);
-                  for (const r of rows) {
-                    if (allRows.length >= MAX_TOTAL_ROWS) break;
-                    allRows.push(r);
-                  }
-                }
-              } catch (e) {
-                console.warn(`\n   ⚠ Error en ${path.basename(fileName)}:`, e);
-              }
-            });
-            promises.push(p);
-          } else {
-            entry.autodrain(); // no es ZIP, o ya alcanzamos MAX_TOTAL_ROWS
-          }
-        })
-        .on('close', () => Promise.all(promises).then(() => resolve()))
-        .on('error', reject);
-    });
-
-    console.log(`\n   Total filas crudas: ${allRows.length}`);
-    if (allRows.length === 0) throw new Error('No se encontraron filas válidas.');
-
-    // Deduplicar: promedio de precio por (nombre, supermercado)
-    const map = new Map<string, { sum: number; count: number; brand: string; origName: string; origMarket: string }>();
-    for (const r of allRows) {
-      const key = `${r.product_name.toLowerCase()}\x00${r.supermarket.toLowerCase()}`;
-      const ex = map.get(key);
-      if (ex) { ex.sum += r.price; ex.count++; }
-      else map.set(key, { sum: r.price, count: 1, brand: r.brand, origName: r.product_name, origMarket: r.supermarket });
-    }
-    const deduped: SepaRow[] = [];
-    for (const val of map.values()) {
-      deduped.push({
-        product_name: val.origName, brand: val.brand, supermarket: val.origMarket,
-        price: Math.round((val.sum / val.count) * 100) / 100, province: ''
-      });
-    }
-    console.log(`   Registros únicos: ${deduped.length}`);
-    console.log('4. Insertando en PostgreSQL...');
-    await insertRows(deduped);
-    console.log('✓ Seed completado.');
+    const zipPath = path.join(tempFolder, 'sepa.zip');
+    await downloadLatestFile(zipPath);
+    const products = await readAllChains(zipPath, tempFolder);
+    const rows = chooseComparable([...products.values()]);
+    if (rows.length === 0) throw new Error('El archivo no trajo precios para comparar');
+    await savePrices(rows);
+    console.log(`[sepa] Listo: ${rows.length} precios actualizados`);
   } catch (err) {
-    console.error('✗ Error:', err);
-    process.exit(1);
+    console.error('[sepa] No se pudieron actualizar los precios:', err);
+    process.exitCode = 1;
   } finally {
-    if (zipPath && fs.existsSync(zipPath)) fs.unlinkSync(zipPath);
+    fs.rmSync(tempFolder, { recursive: true, force: true });
     await pool.end();
   }
 }
 
-main();
+// Se ejecuta solo cuando se lo llama como programa, no cuando lo importan los tests.
+if (require.main === module) main();

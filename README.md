@@ -151,6 +151,8 @@ Para probar la lectura de un ticket sin abrir la app (varias fotos = un solo tic
 npm run probar-ticket -- ruta/foto1.jpg ruta/foto2.jpg
 ```
 
+Los precios de la comparativa se actualizan solos: al iniciar, el servidor revisa si tienen más de 7 días y baja los nuevos del SEPA. Para forzarlo a mano: `npm run seed:sepa`.
+
 ### Tests
 
 ```bash

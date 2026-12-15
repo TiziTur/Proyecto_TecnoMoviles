@@ -49,9 +49,24 @@ async function findRowsWithWords(words: string[]): Promise<CatalogRow[]> {
   return result.rows.map(row => ({ ...row, price: parseFloat(row.price) }));
 }
 
+// Nombre del producto del catálogo que tiene ese código de barras, o null.
+async function findByCode(code: string): Promise<string | null> {
+  const digits = code.replace(/\D/g, '');
+  if (digits.length < 8) return null; // los códigos cortos son internos de cada supermercado
+  const result = await pool.query(
+    'SELECT product_name FROM reference_prices WHERE code = $1 LIMIT 1',
+    [digits.padStart(13, '0')] // el SEPA los completa con ceros hasta 13 números
+  );
+  return result.rows[0]?.product_name ?? null;
+}
+
 // Busca a qué producto del catálogo corresponde un producto del ticket.
-// Se vincula solo cuando coincide el 70% de las palabras; si no, devuelve opciones para elegir.
-export async function matchWithCatalog(ticketName: string) {
+// Primero por código de barras, que es exacto. Si no está, por el nombre: se vincula solo
+// cuando coincide el 70% de las palabras, y si no devuelve opciones para elegir.
+export async function matchWithCatalog(ticketName: string, code = '') {
+  const exactName = await findByCode(code);
+  if (exactName) return { seedMatch: exactName, candidates: [exactName] };
+
   const words = getWords(ticketName);
   const rows = await searchCatalog(ticketName);
   const names = [...new Set(rows.map(row => row.product_name))]; // sin repetidos

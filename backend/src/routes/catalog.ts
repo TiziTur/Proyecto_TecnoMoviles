@@ -8,7 +8,7 @@ const router = Router();
 router.use(authMiddleware);
 
 // POST /products/match-seed — busca automáticamente el vínculo de cada producto
-// Recibe: { products: [{ name }] }   Devuelve: { matches } en el mismo orden
+// Recibe: { products: [{ name, code }] }   Devuelve: { matches } en el mismo orden
 router.post('/match-seed', async (req: AuthRequest, res: Response): Promise<void> => {
   const { products } = req.body;
   if (!Array.isArray(products)) {
@@ -16,7 +16,7 @@ router.post('/match-seed', async (req: AuthRequest, res: Response): Promise<void
     return;
   }
   try {
-    const matches = await Promise.all(products.map(product => matchWithCatalog(product.name)));
+    const matches = await Promise.all(products.map(product => matchWithCatalog(product.name, product.code)));
     res.json({ matches });
   } catch (err) {
     console.error('Error en match-seed:', err);

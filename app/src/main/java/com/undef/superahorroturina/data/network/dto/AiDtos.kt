@@ -31,7 +31,8 @@ data class ScanTicketResponse(
 // ── Vínculo con el catálogo de precios ──────────────────
 
 data class MatchSeedItemDto(
-    val name: String
+    val name: String,
+    val code: String // código de barras
 )
 
 data class MatchSeedRequest(

@@ -68,7 +68,7 @@ function searchParams(filters: Filters): string[] {
 
 // Nombres de los productos de la página pedida, y cuántos hay en total.
 async function findProductNames(filters: Filters): Promise<{ names: string[]; total: number }> {
-  let order = 'MAX(price) - MIN(price) DESC, product_name'; // primero donde más se ahorra
+  let order = '1 - MIN(price) / MAX(price) DESC, product_name'; // primero donde más se ahorra
   if (filters.sort === 'price_asc') order = 'MIN(price) ASC';
   if (filters.sort === 'price_desc') order = 'MIN(price) DESC';
 
@@ -126,7 +126,7 @@ async function findTopBrands(filters: Filters): Promise<string[]> {
 // Cuántos productos hay de cada categoría, para los botones de la pantalla.
 async function countByCategory(filters: Filters): Promise<Record<string, number>> {
   const result = await pool.query(
-    `SELECT DISTINCT product_name FROM reference_prices WHERE ${SEARCH_CONDITIONS} LIMIT 4000`,
+    `SELECT DISTINCT product_name FROM reference_prices WHERE ${SEARCH_CONDITIONS}`,
     searchParams(filters)
   );
   const counts: Record<string, number> = {};
@@ -195,10 +195,10 @@ router.get('/compare', async (req: AuthRequest, res: Response): Promise<void> =>
     } else if (filters.sort === 'price_desc') {
       comparisons.sort((a, b) => b.cheapestPrice - a.cheapestPrice);
     } else {
-      comparisons.sort((a, b) => b.maxSavings - a.maxSavings);
+      comparisons.sort((a, b) => b.savingsPct - a.savingsPct);
     }
 
-    const updated = await pool.query('SELECT MAX(updated_at) AS last FROM reference_prices');
+    const updated = await pool.query("SELECT TO_CHAR(MAX(updated_at), 'DD/MM/YYYY') AS last FROM reference_prices");
 
     res.json({
       comparisons,
@@ -207,8 +207,7 @@ router.get('/compare', async (req: AuthRequest, res: Response): Promise<void> =>
       offset: filters.offset,
       brands: isFirstPage ? await findTopBrands(filters) : [],
       categoryCounts: isFirstPage && !filters.category ? await countByCategory(filters) : {},
-      source: 'SEPA - preciosclaros.gob.ar',
-      lastUpdated: updated.rows[0].last,
+      source: `SEPA - Precios Claros (${updated.rows[0].last})`,
       isEmpty: comparisons.length === 0
     });
   } catch (err) {

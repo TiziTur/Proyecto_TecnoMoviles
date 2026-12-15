@@ -40,7 +40,8 @@ export async function askGemini(
 async function callModel(model: string, messages: GeminiMessage[], schema?: object): Promise<string> {
   const body: any = { contents: messages, generationConfig: {} };
   if (schema) {
-    body.generationConfig.responseFormat = { text: { mimeType: 'application/json', schema } };
+    body.generationConfig.responseMimeType = 'application/json';
+    body.generationConfig.responseJsonSchema = schema;
   }
 
   const response = await fetch(`${BASE_URL}/${model}:generateContent`, {

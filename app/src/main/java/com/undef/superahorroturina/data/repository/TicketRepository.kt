@@ -17,6 +17,7 @@ import com.undef.superahorroturina.data.network.ApiService
 import com.undef.superahorroturina.data.network.dto.MatchSeedItemDto
 import com.undef.superahorroturina.data.network.dto.MatchSeedRequest
 import com.undef.superahorroturina.data.network.dto.ScanTicketRequest
+import com.undef.superahorroturina.data.network.dto.ScannedProductDto
 import com.undef.superahorroturina.data.network.dto.ScanTicketResponse
 import com.undef.superahorroturina.data.network.dto.SeedMatchResultDto
 import com.undef.superahorroturina.data.network.dto.TicketImageDto
@@ -107,10 +108,11 @@ class TicketRepository @Inject constructor(
 
     // Busca cada producto en el catálogo. Si falla devuelve una lista vacía:
     // los productos se pueden guardar igual, sin vincular.
-    suspend fun matchWithCatalog(names: List<String>): List<SeedMatchResultDto> {
+    suspend fun matchWithCatalog(products: List<ScannedProductDto>): List<SeedMatchResultDto> {
         val result = apiCall {
             val token = session.bearerToken.first()
-            val response = api.matchSeedProducts(token, MatchSeedRequest(names.map { MatchSeedItemDto(it) }))
+            val items = products.map { MatchSeedItemDto(it.name, it.code) }
+            val response = api.matchSeedProducts(token, MatchSeedRequest(items))
             ApiResult.Success(response.body()?.matches ?: emptyList())
         }
         return if (result is ApiResult.Success) result.data else emptyList()

@@ -56,4 +56,8 @@ CREATE TABLE IF NOT EXISTS reference_prices (
     province     TEXT DEFAULT '',
     updated_at   TIMESTAMP DEFAULT NOW()
 );
+-- Código de barras: permite vincular un producto del ticket con su precio exacto.
+ALTER TABLE reference_prices ADD COLUMN IF NOT EXISTS code TEXT DEFAULT '';
 CREATE INDEX IF NOT EXISTS idx_ref_prices_name ON reference_prices (LOWER(product_name));
+CREATE INDEX IF NOT EXISTS idx_ref_prices_product ON reference_prices (product_name);
+CREATE INDEX IF NOT EXISTS idx_ref_prices_code ON reference_prices (code);
