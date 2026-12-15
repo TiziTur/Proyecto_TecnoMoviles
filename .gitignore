@@ -13,15 +13,13 @@
 .externalNativeBuild
 .cxx
 local.properties
+/.idea/deploymentTargetSelector.xml
+/.idea/deviceManager.xml
 
-# Archivos locales de trabajo
-Log errores.txt
-Contenido clases.docx
-Clases/
+# Archivos personales: guías, tickets, capturas y apuntes
+/local/
 
-# Herramientas de IA — cache/estado local, no son parte del proyecto
-.claude/skills/
+# Herramientas de IA
+.claude/
 .superpowers/
-
-# Notas/specs de diseño locales (no versionadas)
-.local/
+/CLAUDE.md

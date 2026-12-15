@@ -112,6 +112,8 @@ backend/src/
 ├── middleware/         # Control del token JWT
 ├── scripts/            # Importar precios del SEPA y probar la lectura de un ticket
 └── db.ts               # Conexión a PostgreSQL
+
+docs/                   # Consigna del trabajo y resumen de la segunda entrega
 ```
 
 </details>

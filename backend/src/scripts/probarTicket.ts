@@ -1,5 +1,5 @@
 // probarTicket.ts — Prueba el lector de tickets desde la terminal, sin usar la app.
-// Uso: npm run probar-ticket -- ../Tickets/foto1.jpg ../Tickets/foto2.jpg
+// Uso: npm run probar-ticket -- ../local/Tickets/foto1.jpg ../local/Tickets/foto2.jpg
 import * as fs from 'fs';
 import dotenv from 'dotenv';
 import { readTicket } from '../lib/ticketReader';
@@ -9,7 +9,7 @@ dotenv.config();
 async function main() {
   const files = process.argv.slice(2);
   if (files.length === 0) {
-    console.log('Indicá al menos una foto. Ejemplo: npm run probar-ticket -- ../Tickets/foto.jpg');
+    console.log('Indicá al menos una foto. Ejemplo: npm run probar-ticket -- ../local/Tickets/foto.jpg');
     return;
   }
 
