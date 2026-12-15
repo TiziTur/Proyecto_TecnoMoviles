@@ -1,5 +1,5 @@
 // gemini.ts — Única puerta de entrada a la IA de Google (Gemini).
-// La usan el lector de tickets, el chat y el resumen de precios.
+// La usan el lector de tickets y el chat.
 
 // Modelos gratuitos. Si el primero falla o se queda sin cupo diario, se prueba el siguiente.
 // Para leer fotos: primero el que mejor lee texto en imágenes.
@@ -8,7 +8,8 @@ export const MODELS_FOR_IMAGES = ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemi
 export const MODELS_FOR_TEXT = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
 
 const BASE_URL = process.env.GEMINI_URL ?? 'https://generativelanguage.googleapis.com/v1beta/models';
-const TIMEOUT_MS = 60_000;
+// Tiempo máximo por modelo. Los tres juntos tienen que entrar en los 2 minutos que espera la app.
+const TIMEOUT_MS = 35_000;
 
 // Un mensaje para Gemini: puede tener texto e imágenes.
 export interface GeminiMessage {
@@ -42,6 +43,7 @@ async function callModel(model: string, messages: GeminiMessage[], schema?: obje
   if (schema) {
     body.generationConfig.responseMimeType = 'application/json';
     body.generationConfig.responseJsonSchema = schema;
+    body.generationConfig.thinkingConfig = { thinkingLevel: 'low' }; // solo copia datos: así responde más rápido
   }
 
   const response = await fetch(`${BASE_URL}/${model}:generateContent`, {
