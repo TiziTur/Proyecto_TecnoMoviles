@@ -24,12 +24,12 @@ Conocé a dónde va tu dinero — escaneá tickets con IA, compará precios entr
 ## ✨ Funcionalidades
 
 - 🔐 **Cuenta y sesión** — registro, login y biometría (huella/PIN) con el token cifrado en Android Keystore, nunca en texto plano.
-- 🧾 **Compras y productos** — alta, edición y borrado de compras con sus productos, foto del ticket adjunta desde cámara o galería.
-- 🤖 **Escaneo de ticket con IA** — Gemini Vision lee el ticket y carga los productos automáticamente (nombre, precio, cantidad), con corrección manual para lo que no se lee bien.
+- 🧾 **Compras y productos** — alta, edición y borrado de compras con sus productos, lector de código de barras, y compartir o exportar a CSV.
+- 🤖 **Escaneo de ticket con IA** — el escáner de documentos recorta la foto, Gemini 4 lee los productos y la app compara la suma con el total impreso para avisar si algo no cierra. Antes de guardar se puede corregir todo.
 - 💬 **Asistente de chat IA** — preguntás en lenguaje natural sobre tu historial de compras y consumos.
 - 📊 **Comparativa de precios** — compara tu ticket contra precios de referencia (SEPA) y entre supermercados, mostrando dónde te convenía comprar.
 - 📈 **Estadísticas** — gasto por mes, por supermercado, productos más comprados y evolución del presupuesto.
-- 🔔 **Alertas de precio** — notificaciones periódicas (WorkManager) cuando un producto sube de precio.
+- 🔔 **Alertas de ahorro** — una notificación por día (WorkManager) si hay un producto más barato en otro supermercado.
 - 🌓 **Tema e idioma** — modo oscuro y soporte español / inglés.
 
 ## 🏗️ Arquitectura
@@ -52,7 +52,8 @@ ViewModel → Repository → ① Room (caché, Flow que observa la UI)
 | Networking | Retrofit + OkHttp + Gson |
 | Biometría | AndroidX Biometric + Android Keystore (AES-GCM) |
 | Imágenes | Coil |
-| Gráficos | Vico (Compose) |
+| Gráficos | Dibujados con Compose (`ui/components/Charts.kt`) |
+| Escáner de tickets y código de barras | ML Kit (Google Play Services) |
 | Background work | WorkManager + Hilt Work |
 
 ### Backend (`/backend`)
@@ -63,7 +64,26 @@ ViewModel → Repository → ① Room (caché, Flow que observa la UI)
 | Framework | Express |
 | Base de datos | PostgreSQL (Railway) |
 | Auth | JWT + bcrypt |
-| IA | Gemini Vision (OCR de ticket) y Gemini (chat) |
+| IA | Gemini 4 Hydrogen (ticket) y Gemini 3.5 (chat), con modelos de respaldo si se acaba el cupo gratis |
+
+## 🗂️ ¿Dónde está cada cosa?
+
+Cada archivo empieza con un comentario que dice qué contiene. Las pantallas tienen siempre el mismo par:
+`XxxScreen.kt` (lo que se ve) y `XxxViewModel.kt` (la lógica).
+
+| Quiero ver... | Está en... |
+|---|---|
+| Login, registro y huella | `ui/screens/auth/` y `data/local/BiometricCryptoManager.kt` |
+| A qué pantalla se va desde cada lugar | `ui/navigation/NavGraph.kt` |
+| Compras y productos | `ui/screens/purchase/` y `ui/screens/product/` |
+| **Lectura del ticket** (app) | `ui/screens/ticket/` y `data/repository/TicketRepository.kt` |
+| **Lectura del ticket** (servidor) | `backend/src/lib/ticketReader.ts` y `backend/src/lib/gemini.ts` |
+| Cuentas de las estadísticas | `ui/screens/stats/StatsCalculations.kt` |
+| Comparativa de precios | `ui/screens/prices/` y `backend/src/routes/prices.ts` |
+| Tablas y consultas de Room | `data/local/db/` |
+| Pedidos al servidor | `data/network/ApiService.kt` |
+| Notificación diaria | `workers/PriceAlertWorker.kt` |
+| Colores, botones, tarjetas y gráficos | `ui/theme/` y `ui/components/` |
 
 <details>
 <summary><strong>📁 Estructura del proyecto</strong></summary>
@@ -71,24 +91,27 @@ ViewModel → Repository → ① Room (caché, Flow que observa la UI)
 ```
 app/src/main/java/com/undef/superahorroturina/
 ├── data/
-│   ├── local/          # DataStore, Room (entidades, DAOs, AppDatabase)
+│   ├── local/          # DataStore, huella, fotos de tickets y Room (db/)
 │   ├── network/        # ApiService (Retrofit) y DTOs
-│   └── repository/      # Repositorios: Room + Retrofit, fuente de verdad para la UI
+│   ├── repository/     # Juntan Room y Retrofit; es lo que usan los ViewModel
+│   └── Mappers.kt      # Conversión entre DTO, tabla de Room y modelo
 ├── di/                 # Módulos Hilt (Database, Network)
-├── model/               # Modelos de dominio
-└── ui/
-    ├── biometric/        # BiometricPrompt + Keystore
-    ├── components/       # Componentes reutilizables
-    ├── navigation/       # Rutas tipadas + NavGraph
-    ├── screens/          # Una carpeta por pantalla (auth, home, history, stats,
-    │                     #  profile, settings, purchase, product, prices, chat)
-    └── theme/            # Paleta, tipografía, esquema de color
+├── model/              # Modelos de la app
+├── ui/
+│   ├── components/     # Piezas reutilizables (botones, tarjetas, campos, gráficos)
+│   ├── navigation/     # Rutas y mapa de navegación
+│   ├── screens/        # Una carpeta por pantalla
+│   ├── state/          # Datos que muestra cada pantalla (UiState)
+│   └── theme/          # Colores y tipografía
+├── util/               # Formato de montos y fechas, CSV
+└── workers/            # Tarea diaria en segundo plano
 
 backend/src/
-├── routes/              # auth, users, purchases, products, supermarkets,
-│                        #  ticket (OCR), chat, prices, purchaseComparison
-├── middleware/           # Auth JWT
-└── db.ts                 # Pool de PostgreSQL
+├── routes/             # Un archivo por grupo de rutas de la API
+├── lib/                # Lógica: lectura del ticket, Gemini, búsqueda de productos
+├── middleware/         # Control del token JWT
+├── scripts/            # Importar precios del SEPA y probar la lectura de un ticket
+└── db.ts               # Conexión a PostgreSQL
 ```
 
 </details>
@@ -118,6 +141,21 @@ cd backend
 cp .env.example .env   # completar DATABASE_URL, JWT_SECRET y GEMINI_API_KEY
 npm install
 npm run dev
+```
+
+La clave de Gemini es gratis y se saca en [Google AI Studio](https://aistudio.google.com/apikey).
+
+Para probar la lectura de un ticket sin abrir la app (varias fotos = un solo ticket largo):
+
+```bash
+npm run probar-ticket -- ruta/foto1.jpg ruta/foto2.jpg
+```
+
+### Tests
+
+```bash
+./gradlew test              # cuentas, filtros, formato y archivos de la app
+cd backend && npm test      # lectura del ticket y nombres de productos
 ```
 
 ## 🌐 Internacionalización
