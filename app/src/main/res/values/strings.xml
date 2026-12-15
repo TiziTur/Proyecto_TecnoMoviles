@@ -107,7 +107,7 @@
     <string name="purchase_comparison_bought_at">Compraste en %1$s</string>
     <string name="purchase_comparison_prices_date">Precios de Precios Claros del %1$s. Si la compra es vieja, pueden dar más altos por los aumentos.</string>
     <string name="purchase_comparison_could_save">Podías ahorrar hasta %1$s en %2$s</string>
-    <string name="purchase_comparison_matched">%1$d productos encontrados</string>
+    <string name="purchase_comparison_matched">Productos encontrados: %1$d</string>
     <string name="purchase_comparison_no_data">No se encontraron precios para comparar estos productos</string>
     <string name="purchase_comparison_no_price">sin precio</string>
     <string name="purchase_comparison_unmatched">Sin precio para comparar: %1$s</string>
