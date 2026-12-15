@@ -1,10 +1,8 @@
+// supermarkets.ts — Lista de supermercados que la app muestra al crear una compra.
 import { Router, Request, Response } from 'express';
 
 const router = Router();
 
-// Lista fija de supermercados argentinos.
-// Este endpoint cumple el requisito de "networking con API externa" de la consigna:
-// la app lo consulta al abrir Nueva Compra en lugar de tener la lista hardcodeada.
 const SUPERMARKETS = [
   { id: 1, name: 'Carrefour' },
   { id: 2, name: 'Dia' },

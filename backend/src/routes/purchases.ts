@@ -1,56 +1,17 @@
+// purchases.ts — Compras del usuario: listar, ver, crear, editar y eliminar.
 import { Router, Response } from 'express';
 import pool from '../db';
 import { authMiddleware, AuthRequest } from '../middleware/auth';
+import { toPurchaseJson } from '../lib/json';
 
 const router = Router();
 router.use(authMiddleware);
 
-// Convierte un row de PostgreSQL a JSON alineado con los DTOs de Android.
-// purchase_date y purchase_time llegan como objetos Date desde pg — los convertimos a string.
-// products es opcional: cuando no se pasa (listado), se usa p.product_count del SQL (COUNT agregado).
-function purchaseToJson(p: any, products?: any[]) {
-  // purchase_date: pg devuelve un objeto Date → "yyyy-MM-dd"
-  const dateObj = p.purchase_date instanceof Date ? p.purchase_date : new Date(p.purchase_date);
-  const dateStr = dateObj.toISOString().split('T')[0];
-
-  // purchase_time: pg devuelve string "HH:mm:ss" o "HH:mm"
-  const timeStr = typeof p.purchase_time === 'string'
-    ? p.purchase_time.substring(0, 5)   // "HH:mm"
-    : '00:00';
-
-  // Si se pasaron productos explícitamente (detalle), usamos su longitud.
-  // Si no (listado), usamos el product_count que viene del COUNT() del SQL.
-  const resolvedProducts = products ?? [];
-  const resolvedCount    = products !== undefined
-    ? resolvedProducts.length
-    : (parseInt(p.product_count) || 0);
-
-  return {
-    id:            p.id,
-    purchase_date: dateStr,
-    purchase_time: timeStr,
-    supermarket:   p.supermarket,
-    total:         parseFloat(p.total) || 0,
-    ticket_image_uri: p.ticket_image_uri ?? null,
-    product_count: resolvedCount,
-    products:      resolvedProducts.map((pr: any) => ({
-      id:          pr.id,
-      purchase_id: pr.purchase_id,
-      code:        pr.code ?? '',
-      name:        pr.name,
-      description: pr.description ?? '',
-      price:       parseFloat(pr.price),
-      quantity:    pr.quantity
-    }))
-  };
-}
-
-// GET /purchases — todas las compras del usuario autenticado
+// GET /purchases — todas las compras, de la más nueva a la más vieja
 router.get('/', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const result = await pool.query(
-      `SELECT p.id, p.purchase_date, p.purchase_time, p.supermarket, p.total, p.ticket_image_uri,
-              COUNT(pr.id)::int AS product_count
+      `SELECT p.*, COUNT(pr.id) AS product_count
        FROM purchases p
        LEFT JOIN products pr ON pr.purchase_id = p.id
        WHERE p.user_id = $1
@@ -58,71 +19,61 @@ router.get('/', async (req: AuthRequest, res: Response): Promise<void> => {
        ORDER BY p.purchase_date DESC, p.purchase_time DESC`,
       [req.userId]
     );
-    res.json(result.rows.map(row => purchaseToJson(row)));
+    res.json(result.rows.map(row => toPurchaseJson(row)));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Error interno del servidor' });
   }
 });
 
-// GET /purchases/:id — detalle de una compra con sus productos
+// GET /purchases/:id — una compra con sus productos
 router.get('/:id', async (req: AuthRequest, res: Response): Promise<void> => {
-  const purchaseId = parseInt(req.params.id);
   try {
-    const purchaseResult = await pool.query(
+    const purchase = await pool.query(
       'SELECT * FROM purchases WHERE id = $1 AND user_id = $2',
-      [purchaseId, req.userId]
+      [req.params.id, req.userId]
     );
-    if (purchaseResult.rows.length === 0) {
+    if (purchase.rows.length === 0) {
       res.status(404).json({ error: 'Compra no encontrada' });
       return;
     }
-
-    const productsResult = await pool.query(
+    const products = await pool.query(
       'SELECT * FROM products WHERE purchase_id = $1 ORDER BY id',
-      [purchaseId]
+      [req.params.id]
     );
-
-    res.json(purchaseToJson(purchaseResult.rows[0], productsResult.rows));
+    res.json(toPurchaseJson(purchase.rows[0], products.rows));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Error interno del servidor' });
   }
 });
 
-// POST /purchases — crear nueva compra
+// POST /purchases — crear compra. Empieza en $0 y suma a medida que se cargan productos.
 router.post('/', async (req: AuthRequest, res: Response): Promise<void> => {
-  // Acepta purchase_date (Android @SerializedName) o date como fallback
-  const date        = req.body.purchase_date || req.body.purchaseDate || req.body.date;
-  const time        = req.body.purchase_time || req.body.purchaseTime || req.body.time;
-  const supermarket = req.body.supermarket;
+  const { purchase_date, purchase_time, supermarket } = req.body;
 
-  if (!date || !supermarket) {
+  if (!purchase_date || !supermarket) {
     res.status(400).json({ error: 'Fecha y supermercado son obligatorios' });
     return;
   }
 
   try {
     const result = await pool.query(
-      `INSERT INTO purchases (user_id, purchase_date, purchase_time, supermarket, total)
-       VALUES ($1, $2, $3, $4, 0)
+      `INSERT INTO purchases (user_id, purchase_date, purchase_time, supermarket)
+       VALUES ($1, $2, $3, $4)
        RETURNING *`,
-      [req.userId, date, time ?? '00:00', supermarket]
+      [req.userId, purchase_date, purchase_time ?? '00:00', supermarket]
     );
-    res.status(201).json(purchaseToJson(result.rows[0]));
+    res.status(201).json(toPurchaseJson(result.rows[0]));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Error interno del servidor' });
   }
 });
 
-// PUT /purchases/:id — editar compra
+// PUT /purchases/:id — editar compra. Lo que no se manda queda como estaba.
 router.put('/:id', async (req: AuthRequest, res: Response): Promise<void> => {
-  const purchaseId = parseInt(req.params.id);
-  const date        = req.body.purchase_date || req.body.purchaseDate || req.body.date;
-  const time        = req.body.purchase_time || req.body.purchaseTime || req.body.time;
-  const supermarket = req.body.supermarket;
-
+  const { purchase_date, purchase_time, supermarket } = req.body;
   try {
     const result = await pool.query(
       `UPDATE purchases
@@ -130,27 +81,26 @@ router.put('/:id', async (req: AuthRequest, res: Response): Promise<void> => {
            purchase_time = COALESCE($2, purchase_time),
            supermarket   = COALESCE($3, supermarket)
        WHERE id = $4 AND user_id = $5
-       RETURNING *`,
-      [date, time, supermarket, purchaseId, req.userId]
+       RETURNING *, (SELECT COUNT(*) FROM products WHERE purchase_id = purchases.id) AS product_count`,
+      [purchase_date, purchase_time, supermarket, req.params.id, req.userId]
     );
     if (result.rows.length === 0) {
       res.status(404).json({ error: 'Compra no encontrada' });
       return;
     }
-    res.json(purchaseToJson(result.rows[0]));
+    res.json(toPurchaseJson(result.rows[0]));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Error interno del servidor' });
   }
 });
 
-// DELETE /purchases/:id — elimina compra y sus productos por CASCADE
+// DELETE /purchases/:id — elimina la compra. Sus productos se borran solos (ON DELETE CASCADE).
 router.delete('/:id', async (req: AuthRequest, res: Response): Promise<void> => {
-  const purchaseId = parseInt(req.params.id);
   try {
     const result = await pool.query(
       'DELETE FROM purchases WHERE id = $1 AND user_id = $2 RETURNING id',
-      [purchaseId, req.userId]
+      [req.params.id, req.userId]
     );
     if (result.rows.length === 0) {
       res.status(404).json({ error: 'Compra no encontrada' });

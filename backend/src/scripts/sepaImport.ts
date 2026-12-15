@@ -1,6 +1,6 @@
-// sepaImport.ts — Descarga el ZIP diario de SEPA desde datos.produccion.gob.ar,
-// parsea los ZIPs internos (uno por comercio) y llena la tabla reference_prices.
-// Estructura real: outer.zip → sepa_N_comercio-X.zip → comercio.csv + productos.csv (delimitador |)
+// sepaImport.ts — Carga los precios de referencia en la base de datos.
+// Descarga el archivo diario del SEPA (Precios Claros), lo descomprime y guarda los productos.
+// El archivo es un ZIP con otros ZIP adentro: uno por cadena, con comercio.csv y productos.csv.
 // Uso: npm run seed:sepa
 import * as https from 'https';
 import * as http from 'http';
@@ -13,6 +13,7 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
+// Un precio de un producto en un supermercado.
 interface SepaRow {
   product_name: string;
   brand: string;
@@ -24,6 +25,7 @@ interface SepaRow {
 const MAX_ROWS_PER_ZIP = 5_000;  // productos por cadena (suficiente para demo)
 const MAX_TOTAL_ROWS   = 60_000; // tope global para no saturar memoria
 
+// Descarga un archivo siguiendo las redirecciones.
 function download(url: string, dest: string, redirects = 0): Promise<void> {
   if (redirects > 5) return Promise.reject(new Error('Too many redirects'));
   return new Promise((resolve, reject) => {
@@ -50,6 +52,7 @@ function download(url: string, dest: string, redirects = 0): Promise<void> {
   });
 }
 
+// Consulta cuál es el archivo más nuevo publicado.
 async function getLatestZipUrl(): Promise<string> {
   const data = await new Promise<string>((resolve, reject) => {
     const req = https.get(
@@ -80,6 +83,7 @@ async function getLatestZipUrl(): Promise<string> {
   return zips[0].url as string;
 }
 
+// Junta un archivo que llega por partes.
 function bufferStream(stream: NodeJS.ReadableStream): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
@@ -89,8 +93,7 @@ function bufferStream(stream: NodeJS.ReadableStream): Promise<Buffer> {
   });
 }
 
-// Parsea un ZIP interno (un comercio): lee comercio.csv para el nombre de bandera,
-// luego productos.csv para los precios, haciendo join por id_bandera.
+// Lee el ZIP de una cadena: comercio.csv tiene los nombres y productos.csv los precios.
 async function processInnerZip(innerBuf: Buffer, zipName: string): Promise<SepaRow[]> {
   const dir = await unzipper.Open.buffer(innerBuf);
 
@@ -148,6 +151,7 @@ async function processInnerZip(innerBuf: Buffer, zipName: string): Promise<SepaR
   return rows;
 }
 
+// Reemplaza todos los precios guardados por los nuevos.
 async function insertRows(rows: SepaRow[]): Promise<void> {
   if (rows.length === 0) { console.log('Sin filas para insertar.'); return; }
   const client = await pool.connect();

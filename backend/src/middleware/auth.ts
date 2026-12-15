@@ -1,24 +1,28 @@
+// auth.ts — Controla que cada pedido venga con un token válido.
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 
-// Extiendo Request para poder adjuntar el userId decodificado del token.
+// Pedido que ya pasó el control: sabe qué usuario lo hizo.
 export interface AuthRequest extends Request {
   userId?: number;
 }
 
+// Crea el token que la app guarda al iniciar sesión. Dura 30 días.
+export function createToken(userId: number): string {
+  return jwt.sign({ userId }, process.env.JWT_SECRET!, { expiresIn: '30d' });
+}
+
+// Lee el token del header "Authorization: Bearer <token>" y guarda el id del usuario.
 export function authMiddleware(req: AuthRequest, res: Response, next: NextFunction): void {
-  const header = req.headers.authorization;
-  if (!header || !header.startsWith('Bearer ')) {
+  const token = req.headers.authorization?.replace('Bearer ', '');
+  if (!token) {
     res.status(401).json({ error: 'Token requerido' });
     return;
   }
 
-  const token = header.substring(7);
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET!) as { userId: number };
-    // Forzar parseInt por si el JWT guardó el id como string
-    req.userId = parseInt(String(payload.userId), 10);
-    console.log(`[auth] userId decodificado: ${req.userId} (tipo: ${typeof req.userId})`);
+    req.userId = Number(payload.userId);
     next();
   } catch {
     res.status(401).json({ error: 'Token inválido o expirado' });

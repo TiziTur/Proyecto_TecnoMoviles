@@ -1,39 +1,30 @@
+// users.ts — Datos del usuario que inició sesión.
 import { Router, Response } from 'express';
 import pool from '../db';
 import { authMiddleware, AuthRequest } from '../middleware/auth';
+import { toUserJson } from '../lib/json';
 
 const router = Router();
+router.use(authMiddleware);
 
-// GET /users/me — perfil del usuario autenticado
-router.get('/me', authMiddleware, async (req: AuthRequest, res: Response): Promise<void> => {
+// GET /users/me — ver perfil
+router.get('/me', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const result = await pool.query(
-      'SELECT id, first_name, last_name, email, phone FROM users WHERE id = $1',
-      [req.userId]
-    );
+    const result = await pool.query('SELECT * FROM users WHERE id = $1', [req.userId]);
     if (result.rows.length === 0) {
       res.status(404).json({ error: 'Usuario no encontrado' });
       return;
     }
-    const u = result.rows[0];
-    res.json({
-      id: u.id,
-      firstName: u.first_name,
-      lastName: u.last_name,
-      email: u.email,
-      phone: u.phone
-    });
+    res.json(toUserJson(result.rows[0]));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Error interno del servidor' });
   }
 });
 
-// PUT /users/me — actualizar perfil
-router.put('/me', authMiddleware, async (req: AuthRequest, res: Response): Promise<void> => {
-  const firstName = req.body.firstName || req.body.first_name;
-  const lastName  = req.body.lastName  || req.body.last_name;
-  const { email, phone } = req.body;
+// PUT /users/me — modificar perfil. Lo que no se manda queda como estaba.
+router.put('/me', async (req: AuthRequest, res: Response): Promise<void> => {
+  const { firstName, lastName, email, phone } = req.body;
   try {
     const result = await pool.query(
       `UPDATE users
@@ -42,17 +33,10 @@ router.put('/me', authMiddleware, async (req: AuthRequest, res: Response): Promi
            email      = COALESCE($3, email),
            phone      = COALESCE($4, phone)
        WHERE id = $5
-       RETURNING id, first_name, last_name, email, phone`,
+       RETURNING *`,
       [firstName, lastName, email, phone, req.userId]
     );
-    const u = result.rows[0];
-    res.json({
-      id: u.id,
-      firstName: u.first_name,
-      lastName: u.last_name,
-      email: u.email,
-      phone: u.phone
-    });
+    res.json(toUserJson(result.rows[0]));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Error interno del servidor' });

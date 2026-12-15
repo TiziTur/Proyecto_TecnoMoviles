@@ -1,3 +1,4 @@
+// index.ts — Punto de entrada del servidor: configura Express y conecta las rutas.
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
@@ -11,7 +12,7 @@ import ticketRoutes from './routes/ticket';
 import chatRoutes from './routes/chat';
 import priceRoutes from './routes/prices';
 import purchaseComparisonRoutes from './routes/purchaseComparison';
-import productMatchRoutes from './routes/productMatch';
+import catalogRoutes from './routes/catalog';
 
 dotenv.config();
 
@@ -19,10 +20,10 @@ const app = express();
 const PORT = process.env.PORT ?? 3000;
 
 app.use(cors());
-// Límite default de express.json() es 100kb — muy poco para varias fotos de ticket en base64.
+// Por defecto Express acepta hasta 100 KB; las fotos de los tickets pesan más.
 app.use(express.json({ limit: '20mb' }));
 
-// Health check — Railway lo usa para saber si el servicio está vivo
+// Railway consulta esta ruta para saber si el servidor está funcionando.
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
@@ -37,8 +38,8 @@ app.use('/supermarkets', supermarketRoutes);
 app.use('/chat', chatRoutes);
 app.use('/prices', priceRoutes);
 app.use('/purchases/:purchaseId/compare', purchaseComparisonRoutes);
-app.use('/products', productMatchRoutes);
+app.use('/products', catalogRoutes);
 
 app.listen(PORT, () => {
-  console.log(`SuperAhorro API corriendo en puerto ${PORT}`);
+  console.log(`API de Klarity corriendo en puerto ${PORT}`);
 });

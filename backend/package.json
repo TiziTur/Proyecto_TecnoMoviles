@@ -1,13 +1,15 @@
 {
   "name": "superahorro-backend",
   "version": "1.0.0",
-  "description": "Backend API para la app SuperAhorro",
+  "description": "API de Klarity",
   "main": "dist/index.js",
   "scripts": {
     "build": "tsc",
     "start": "node dist/index.js",
     "dev": "ts-node src/index.ts",
-    "seed:sepa": "ts-node src/seeds/sepaImport.ts"
+    "test": "node -r ts-node/register/transpile-only --test test/ticketReader.test.ts test/names.test.ts",
+    "seed:sepa": "ts-node src/scripts/sepaImport.ts",
+    "probar-ticket": "ts-node src/scripts/probarTicket.ts"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
