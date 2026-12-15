@@ -25,7 +25,23 @@ async function findPrices(product: any): Promise<Map<string, CatalogRow>> {
     const match = await matchWithCatalog(product.name, product.code);
     rows = await findRows(match.seedMatch);
   }
+  const kilos = getKilos(product.description);
+  if (kilos > 0) rows = pricesForKilos(rows, kilos);
   return new Map(rows.map(row => [row.supermarket, row]));
+}
+
+// "1.27 kg" -> 1.27. Devuelve 0 si el producto no se vende por peso.
+export function getKilos(description: string | null): number {
+  const match = /^(\d+(?:\.\d+)?) kg$/.exec(description ?? '');
+  return match ? Number(match[1]) : 0;
+}
+
+// Lo que se vende por peso solo se compara con precios por kilo (ej. "Asado de tira x 1 kg"),
+// nunca con un paquete cerrado.
+export function pricesForKilos(rows: CatalogRow[], kilos: number): CatalogRow[] {
+  return rows
+    .filter(row => /\b(1|x)[\s-]*kg\b/i.test(row.product_name))
+    .map(row => ({ ...row, price: Math.round(row.price * kilos * 100) / 100 }));
 }
 
 // Precio de un producto del catálogo en cada supermercado.
@@ -93,6 +109,7 @@ router.get('/', async (req: AuthRequest, res: Response): Promise<void> => {
       }))
     );
 
+    const updated = await pool.query("SELECT TO_CHAR(MAX(updated_at), 'DD/MM/YYYY') AS last FROM reference_prices");
     const userTotal = products.reduce((sum, p) => sum + p.price * p.quantity, 0);
     const supermarkets = new Set(products.flatMap(p => [...p.pricesBySupermarket.keys()]));
 
@@ -100,6 +117,7 @@ router.get('/', async (req: AuthRequest, res: Response): Promise<void> => {
       purchaseId: Number(purchaseId),
       userTotal,
       supermarket: purchase.rows[0].supermarket,
+      pricesDate: updated.rows[0].last ?? '', // de qué día son los precios
       comparisons: [...supermarkets]
         .map(supermarket => compareWith(supermarket, products, userTotal))
         .sort((a, b) => a.total - b.total), // primero el más barato

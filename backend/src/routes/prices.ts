@@ -5,7 +5,6 @@ import { authMiddleware, AuthRequest } from '../middleware/auth';
 import { computeCheapestSummary } from '../lib/cheapestSummary';
 import { categoryKeywordsForSql, detectCategory, removeAccents } from '../lib/categories';
 import { cleanProductName, cleanSupermarketName } from '../lib/productNames';
-import { askGemini, MODELS_FOR_TEXT } from '../lib/gemini';
 
 const router = Router();
 router.use(authMiddleware);
@@ -217,7 +216,6 @@ router.get('/compare', async (req: AuthRequest, res: Response): Promise<void> =>
 });
 
 // GET /prices/cheapest-summary — qué supermercado conviene en general.
-// Los números los calcula nuestro código; la IA solo redacta la frase.
 router.get('/cheapest-summary', async (_req: AuthRequest, res: Response): Promise<void> => {
   try {
     const summary = await computeCheapestSummary();
@@ -226,16 +224,8 @@ router.get('/cheapest-summary', async (_req: AuthRequest, res: Response): Promis
       return;
     }
 
-    // Frase de respaldo, por si la IA no responde.
-    let headline = `${summary.cheapestSupermarket} tiene el precio más bajo en ${summary.productsWon} de ${summary.productsCompared} productos. Ahorro promedio: ${summary.avgSavingsPct}%.`;
-    try {
-      const prompt = `Reescribí esta frase en español, corta y clara, en tercera persona, sin cambiar los números, sin asteriscos y sin comillas: ${headline}`;
-      headline = await askGemini(MODELS_FOR_TEXT, [{ role: 'user', parts: [{ text: prompt }] }]);
-    } catch {
-      console.log('La IA no respondió: se usa la frase de respaldo');
-    }
-
-    res.json({ ...summary, isEmpty: false, headline: headline.trim() });
+    const headline = `${summary.cheapestSupermarket} tiene el precio más bajo en ${summary.productsWon} de ${summary.productsCompared} productos. Ahorro promedio: ${summary.avgSavingsPct}%.`;
+    res.json({ ...summary, isEmpty: false, headline });
   } catch (err) {
     console.error('Error en /prices/cheapest-summary:', err);
     res.status(500).json({ error: 'Error interno del servidor' });

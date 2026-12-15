@@ -24,7 +24,7 @@ export function cleanSupermarketName(name: string): string {
 }
 
 // "GASEOSA COLA" -> "Gaseosa Cola"
-function toTitleCase(text: string): string {
+export function toTitleCase(text: string): string {
   return text.toLowerCase().replace(/(^|[\s\-/])(\S)/g, (_, before, letter) => before + letter.toUpperCase());
 }
 

@@ -14,26 +14,11 @@ import { Readable } from 'stream';
 import { pipeline } from 'stream/promises';
 import unzipper from 'unzipper';
 import pool from '../db';
+import { findSupermarket } from '../lib/supermarkets';
 
 const DATASET_URL = process.env.SEPA_URL ?? 'https://datos.produccion.gob.ar/api/3/action/package_show?id=sepa-precios';
 const MAX_PRODUCTS = 20_000;  // los que más cadenas venden; más haría lentas las búsquedas
 const MAX_PRICE = 100_000;    // por encima suelen ser electrodomésticos
-
-// Supermercados que se comparan, y cómo reconocerlos en el archivo.
-const CHAINS = [
-  { name: 'Carrefour', pattern: /carrefour/i },
-  { name: 'Coto', pattern: /\bcoto\b/i },
-  { name: 'Jumbo', pattern: /jumbo/i },
-  { name: 'Disco', pattern: /\bdisco\b/i },
-  { name: 'Vea', pattern: /\bvea\b/i },
-  { name: 'Dia', pattern: /\bd[ií]a\b/i },
-  { name: 'Changomas', pattern: /chango/i },
-  { name: 'La Anónima', pattern: /an[oó]nima/i },
-  { name: 'Cooperativa Obrera', pattern: /cooperativa obrera/i },
-  { name: 'Libertad', pattern: /libertad/i },
-  { name: 'Super Mami', pattern: /mami|dinosaurio/i },
-  { name: 'Cordiez', pattern: /cordiez/i }
-];
 
 // Un producto, identificado por su código de barras, con sus precios en cada cadena.
 export interface SepaProduct {
@@ -88,8 +73,8 @@ async function readChain(zipPath: string, products: Map<string, SepaProduct>): P
   const idColumn = stores[0].indexOf('id_bandera');
   const nameColumn = stores[0].indexOf('comercio_bandera_nombre');
   for (const row of stores.slice(1)) {
-    const chain = CHAINS.find(c => c.pattern.test(row[nameColumn] ?? ''));
-    if (chain) chainById.set(row[idColumn], chain.name);
+    const chain = findSupermarket(row[nameColumn] ?? '');
+    if (chain) chainById.set(row[idColumn], chain);
   }
   if (chainById.size === 0) return; // no es una cadena conocida
 

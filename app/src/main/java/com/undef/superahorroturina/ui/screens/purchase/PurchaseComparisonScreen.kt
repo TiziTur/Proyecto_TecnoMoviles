@@ -49,6 +49,13 @@ private fun ComparisonList(comparison: PurchaseComparisonResponse) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item { PaidCard(comparison) }
+        item {
+            Text(
+                stringResource(R.string.purchase_comparison_prices_date, comparison.pricesDate),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         if (comparison.comparisons.isEmpty()) {
             item { EmptyContent(Icons.Default.SearchOff, stringResource(R.string.purchase_comparison_no_data)) }
         }

@@ -58,6 +58,7 @@ data class PurchaseSupermarketComparisonDto(
 data class PurchaseComparisonResponse(
     val userTotal: Double,
     val supermarket: String,
+    val pricesDate: String, // de qué día son los precios de los otros supermercados
     val comparisons: List<PurchaseSupermarketComparisonDto>,
     val unmatchedProducts: List<String>
 )

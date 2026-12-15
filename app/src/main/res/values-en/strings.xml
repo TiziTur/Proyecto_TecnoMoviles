@@ -105,6 +105,7 @@
     <string name="dialog_delete_purchase_msg">The purchase and all its products will be deleted. This cannot be undone.</string>
     <string name="purchase_comparison_loading">Looking up prices at other supermarkets…</string>
     <string name="purchase_comparison_bought_at">You bought at %1$s</string>
+    <string name="purchase_comparison_prices_date">Precios Claros prices from %1$s. For an old purchase they may be higher because of price increases.</string>
     <string name="purchase_comparison_could_save">You could have saved up to %1$s at %2$s</string>
     <string name="purchase_comparison_matched">%1$d products found</string>
     <string name="purchase_comparison_no_data">No prices were found to compare these products</string>

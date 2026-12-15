@@ -2,16 +2,28 @@
 package com.undef.superahorroturina.data.local.db
 
 import androidx.room.Dao
+import androidx.room.Insert
 import androidx.room.Query
-import androidx.room.Upsert
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface SupermarketDao {
 
-    @Query("SELECT * FROM supermarkets ORDER BY name")
+    // En orden alfabético, con "Otro" al final.
+    @Query("SELECT * FROM supermarkets ORDER BY name = 'Otro', name")
     fun getAll(): Flow<List<SupermarketEntity>>
 
-    @Upsert
-    suspend fun upsertAll(supermarkets: List<SupermarketEntity>)
+    @Insert
+    suspend fun insertAll(supermarkets: List<SupermarketEntity>)
+
+    @Query("DELETE FROM supermarkets")
+    suspend fun deleteAll()
+
+    // Cambia la lista guardada por la del servidor.
+    @Transaction
+    suspend fun replaceAll(supermarkets: List<SupermarketEntity>) {
+        deleteAll()
+        insertAll(supermarkets)
+    }
 }

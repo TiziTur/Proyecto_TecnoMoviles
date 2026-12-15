@@ -35,10 +35,40 @@ const changomas: TicketLine[] = [
   line('BSA 45X55 17', 2, 160)
 ];
 
+// Ticket real de Disco con descuentos y productos por peso (total impreso: $149957.42).
+const disco: TicketLine[] = [
+  line('cerveza BRAHMA LAT 473 ml.', 4, 10452, 5226),
+  line('BOCADO ANCHO NOVILLITO', 0.625, 8124.38),
+  line('BOCADO ANCHO NOVILLITO', 0.607, 7890.39),
+  line('MATAMBRE NOVILLITO', 1.617, 30721.38),
+  line('Langost Pel crud', 0.368, 13980.32),
+  line('Filet de Merluza', 0.674, 7407.26),
+  line('Chorizo Bombon', 1, 8999, 3149.65),
+  line('Salchicha parrillera', 1, 9049, 3167.15),
+  line('PICADA ESPECIAL', 0.435, 5654.57),
+  line('PICADA ESPECIAL', 0.436, 5667.56),
+  line('Chocolate KIT KAT', 4, 11200, 5600),
+  line('Barra FLOW almendras', 8, 8400, 4200),
+  line('Palta Hass', 2, 1798),
+  line('Chorizo Colorado', 0.272, 6772.80, 1693.20),
+  line('Morcilla Bombon', 1, 7349, 2572.15),
+  line('Salame LARIO', 0.161, 3814.09, 1334.93),
+  line('Burratina Capresse', 1, 7850, 2747.50),
+  line('Cuarto trasero de pollo', 1.924, 6347.28),
+  line('Cuarto trasero de pollo', 1.546, 5100.25),
+  line('Flautita', 4, 1996),
+  line('PASEO CRACKER', 1, 1800),
+  line('Manteca primer premio', 1, 3450),
+  line('Salame FAMILIA GRION', 0.370, 7766.30, 1941.58)
+];
+
+function sum(ticket: TicketLine[]): string {
+  return ticket.map(toProduct).reduce((total, p) => total + p.price * p.quantity, 0).toFixed(2);
+}
+
 test('la suma de los productos da el total impreso en el ticket', () => {
-  const products = changomas.map(toProduct);
-  const sum = products.reduce((total, p) => total + p.price * p.quantity, 0);
-  assert.strictEqual(sum.toFixed(2), '206135.25');
+  assert.strictEqual(sum(changomas), '206135.25');
+  assert.strictEqual(sum(disco), '149957.42');
 });
 
 test('el descuento se reparte entre las unidades', () => {

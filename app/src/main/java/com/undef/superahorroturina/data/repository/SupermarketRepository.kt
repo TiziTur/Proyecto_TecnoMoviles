@@ -23,7 +23,7 @@ class SupermarketRepository @Inject constructor(
     suspend fun refreshSupermarkets(): ApiResult<Unit> = apiCall {
         val response = api.getSupermarkets()
         if (response.isSuccessful) {
-            supermarketDao.upsertAll(response.body()!!.map { SupermarketEntity(it.name) })
+            supermarketDao.replaceAll(response.body()!!.map { SupermarketEntity(it.name) })
             ApiResult.Success(Unit)
         } else {
             ApiResult.Error("No se pudieron cargar los supermercados")
