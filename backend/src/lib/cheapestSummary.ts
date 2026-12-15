@@ -1,6 +1,7 @@
 // cheapestSummary.ts — Calcula qué supermercado tiene los precios más bajos en general.
 // Solo cuenta los productos que se venden en dos o más supermercados.
 import pool from '../db';
+import { cleanSupermarketName } from './productNames';
 
 export interface CheapestSummary {
   cheapestSupermarket: string;
@@ -40,7 +41,7 @@ export async function computeCheapestSummary(): Promise<CheapestSummary | null> 
   }
 
   return {
-    cheapestSupermarket,
+    cheapestSupermarket: cleanSupermarketName(cheapestSupermarket),
     productsCompared: result.rows.length,
     productsWon: won.length,
     totalSavings: Math.round(totalSavings * 100) / 100,

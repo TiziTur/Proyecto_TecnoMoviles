@@ -25,12 +25,31 @@ async function loadPurchases(userId: number): Promise<any[]> {
   return result.rows;
 }
 
+// Los 10 productos en los que más gastó, ya sumados: la IA no es buena haciendo cuentas.
+async function loadTopProducts(userId: number): Promise<any[]> {
+  const result = await pool.query(
+    `SELECT pr.name, SUM(pr.price * pr.quantity) AS total
+     FROM products pr
+     JOIN purchases p ON p.id = pr.purchase_id
+     WHERE p.user_id = $1
+     GROUP BY pr.name
+     ORDER BY total DESC
+     LIMIT 10`,
+    [userId]
+  );
+  return result.rows;
+}
+
 // Arma las instrucciones para la IA con los datos reales del usuario.
 async function buildInstructions(userId: number): Promise<string> {
   const purchases = await loadPurchases(userId);
   const total = purchases.reduce((sum, p) => sum + parseFloat(p.total), 0);
   const history = purchases
     .map(p => `- ${p.date}, ${p.supermarket}, $${p.total}: ${p.products ?? 'sin productos cargados'}`)
+    .join('\n');
+
+  const topProducts = (await loadTopProducts(userId))
+    .map(p => `- ${p.name}: $${p.total}`)
     .join('\n');
 
   const prices = await computeCheapestSummary();
@@ -44,9 +63,13 @@ Hoy es ${new Date().toLocaleDateString('es-AR')}.
 COMPRAS DEL USUARIO (${purchases.length} en total, $${total.toFixed(2)} gastados):
 ${history || 'Todavía no tiene compras.'}
 
+PRODUCTOS EN LOS QUE MÁS GASTÓ (de mayor a menor):
+${topProducts || 'Sin datos.'}
+
 PRECIOS EN GENERAL: ${pricesText}
 
-Respondé en español, de forma amigable y en menos de 200 palabras.
+Respondé en el idioma de la pregunta, de forma amigable y en menos de 80 palabras. Empezá por la respuesta directa.
+Escribí texto común, sin asteriscos ni títulos, y los montos así: $ 1.234,50.
 Usá solo estos datos. Si la respuesta no está acá, decilo: no inventes.`;
 }
 

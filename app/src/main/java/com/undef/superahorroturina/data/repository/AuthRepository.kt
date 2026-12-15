@@ -85,5 +85,5 @@ class AuthRepository @Inject constructor(
     }
 
     private fun UserDto.toSession(token: String) =
-        SessionData(token, id, firstName, lastName, email, phone)
+        SessionData(token, id, firstName.trim(), lastName.trim(), email, phone)
 }

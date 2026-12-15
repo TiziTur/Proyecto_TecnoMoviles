@@ -30,7 +30,7 @@ import com.undef.superahorroturina.util.toTitleCase
 
 @Composable
 fun PriceCard(product: PriceComparisonItemDto) {
-    var isExpanded by remember { mutableStateOf(false) }
+    var isExpanded by remember(product) { mutableStateOf(false) } // se cierra si cambia el producto
     val style = styleOf(product.category)
 
     KlarityCard(Modifier.clip(MaterialTheme.shapes.large).clickable { isExpanded = !isExpanded }) {
@@ -47,9 +47,11 @@ fun PriceCard(product: PriceComparisonItemDto) {
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    "${product.cheapestAt.toTitleCase()} · ${product.cheapestPrice.toMoney()}",
+                    "${product.cheapestPrice.toMoney()} · ${product.cheapestAt.toTitleCase()}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = Green
+                    color = Green,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             if (product.savingsPct > 0) Badge("-${product.savingsPct}%", Green)

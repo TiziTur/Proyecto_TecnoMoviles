@@ -4,7 +4,7 @@ import pool from '../db';
 import { authMiddleware, AuthRequest } from '../middleware/auth';
 import { computeCheapestSummary } from '../lib/cheapestSummary';
 import { categoryKeywordsForSql, detectCategory, removeAccents } from '../lib/categories';
-import { cleanProductName } from '../lib/productNames';
+import { cleanProductName, cleanSupermarketName } from '../lib/productNames';
 import { askGemini, MODELS_FOR_TEXT } from '../lib/gemini';
 
 const router = Router();
@@ -68,7 +68,7 @@ function searchParams(filters: Filters): string[] {
 
 // Nombres de los productos de la página pedida, y cuántos hay en total.
 async function findProductNames(filters: Filters): Promise<{ names: string[]; total: number }> {
-  let order = 'product_name ASC';
+  let order = 'MAX(price) - MIN(price) DESC, product_name'; // primero donde más se ahorra
   if (filters.sort === 'price_asc') order = 'MIN(price) ASC';
   if (filters.sort === 'price_desc') order = 'MIN(price) DESC';
 
@@ -176,7 +176,7 @@ router.get('/compare', async (req: AuthRequest, res: Response): Promise<void> =>
     const addPrice = (row: any, isUserData: boolean) => {
       const key = removeAccents(row.product_name);
       const product: ProductPrices = products.get(key) ?? { name: row.product_name, brand: '', entries: [] };
-      const supermarket = row.supermarket.toLowerCase();
+      const supermarket = cleanSupermarketName(row.supermarket).toLowerCase();
       if (!product.entries.some(entry => entry.supermarket === supermarket)) {
         product.entries.push({ supermarket, price: parseFloat(row.price), isUserData });
       }
@@ -195,7 +195,7 @@ router.get('/compare', async (req: AuthRequest, res: Response): Promise<void> =>
     } else if (filters.sort === 'price_desc') {
       comparisons.sort((a, b) => b.cheapestPrice - a.cheapestPrice);
     } else {
-      comparisons.sort((a, b) => b.maxSavings - a.maxSavings); // primero donde más se ahorra
+      comparisons.sort((a, b) => b.maxSavings - a.maxSavings);
     }
 
     const updated = await pool.query('SELECT MAX(updated_at) AS last FROM reference_prices');
@@ -230,7 +230,7 @@ router.get('/cheapest-summary', async (_req: AuthRequest, res: Response): Promis
     // Frase de respaldo, por si la IA no responde.
     let headline = `${summary.cheapestSupermarket} tiene el precio más bajo en ${summary.productsWon} de ${summary.productsCompared} productos. Ahorro promedio: ${summary.avgSavingsPct}%.`;
     try {
-      const prompt = `Reescribí esta frase en español, corta y amigable, sin cambiar los números y sin comillas: ${headline}`;
+      const prompt = `Reescribí esta frase en español, corta y clara, en tercera persona, sin cambiar los números, sin asteriscos y sin comillas: ${headline}`;
       headline = await askGemini(MODELS_FOR_TEXT, [{ role: 'user', parts: [{ text: prompt }] }]);
     } catch {
       console.log('La IA no respondió: se usa la frase de respaldo');

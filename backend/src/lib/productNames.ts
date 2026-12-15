@@ -18,6 +18,11 @@ export function cleanProductName(rawName: string): string {
   return cleanUnits(toTitleCase(name));
 }
 
+// Saca la parte legal: "ESTACION LIMA S.A." -> "ESTACION LIMA"
+export function cleanSupermarketName(name: string): string {
+  return name.replace(/\s+(S\.|S\.?A\.?$|SRL$|LIMITADA\b).*$/i, '').trim();
+}
+
 // "GASEOSA COLA" -> "Gaseosa Cola"
 function toTitleCase(text: string): string {
   return text.toLowerCase().replace(/(^|[\s\-/])(\S)/g, (_, before, letter) => before + letter.toUpperCase());

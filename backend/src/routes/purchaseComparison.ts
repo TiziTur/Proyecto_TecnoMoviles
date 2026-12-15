@@ -1,6 +1,7 @@
 // purchaseComparison.ts — Calcula cuánto habría costado una compra en otros supermercados.
 import { Router, Response } from 'express';
 import pool from '../db';
+import { cleanSupermarketName } from '../lib/productNames';
 import { authMiddleware, AuthRequest } from '../middleware/auth';
 import { searchCatalog, CatalogRow } from '../lib/catalogSearch';
 
@@ -61,7 +62,7 @@ function compareWith(supermarket: string, products: ComparedProduct[], userTotal
 
   const savings = userTotal - total;
   return {
-    supermarket,
+    supermarket: cleanSupermarketName(supermarket),
     total,
     matchedCount,
     savings,
