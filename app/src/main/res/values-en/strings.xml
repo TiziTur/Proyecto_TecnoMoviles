@@ -173,7 +173,7 @@
     <string name="stats_weekday_spending">Spending by day of the week</string>
     <string name="stats_by_supermarket">Expenses by supermarket</string>
     <string name="stats_avg_ticket">Average purchase by supermarket</string>
-    <string name="stats_top_products">Most purchased products</string>
+    <string name="stats_top_products">Products you spent the most on</string>
     <string name="stats_price_increases">Biggest price increases</string>
 
     <!-- Configuración -->
@@ -206,7 +206,6 @@
     <string name="prices_min">Minimum price</string>
     <string name="prices_max">Maximum price</string>
     <string name="prices_empty">No products found</string>
-    <string name="prices_showing">%1$d of %2$d products</string>
     <string name="prices_source">Source: %1$s</string>
     <string name="prices_paid_by_you">%1$s (your purchase)</string>
     <string name="prices_save">Buying at %1$s you save %2$s</string>

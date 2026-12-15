@@ -12,7 +12,7 @@ const CATEGORIES: Array<{ name: string; keywords: string }> = [
   { name: 'Papel', keywords: 'papel.*higien|papel.*toilet|rollo.*papel|servilleta|papel.*cocina|toalla.*papel|tissue|pa.uelo.*descart|protector.*diario' },
   { name: 'Limpieza', keywords: 'detergente|lavandina|limpiador|desengrasante|suavizante|desinfectante|ariel|skip|cif|\\bala\\b|lysoform|pinesol|bolsa.*basura|cloro|esponja|trapo.*cocina|quitamanchas|limpiapisos|ajax|vim |lustramuebles' },
   { name: 'Perfumería', keywords: 'shampoo|acondicionador|jabon.*tocador|desodorante|crema facial|gel.*ducha|pasta.*dental|dentifric|cepillo.*dental|toalla.*femen|afeitad|perfume|colonia|protector solar|enjuague.*bucal|hilo.*dental|gel.*cabello|tinte.*cabello' },
-  { name: 'Carne y Fiambre', keywords: 'pollo|carne.*vacuna|carne.*cerdo|peceto|milanesa|chorizo|salchicha|jamon|fiambre|mortadela|paleta|nalga|cuadril|costilla|bife|lomo vac|asado vac|hamburguesa|picada|cerdo|pescado.*fresc|salmon|merluza|atun.*fresc' },
+  { name: 'Carne y Fiambre', keywords: 'pollo|carne.*vacuna|carne.*cerdo|peceto|milanesa|chorizo|salchicha|jamon|fiambre|mortadela|paleta|nalga|cuadril|costilla|bife|lomo vac|asado|hamburguesa|picada|cerdo|pescado.*fresc|salmon|merluza|atun.*fresc' },
   { name: 'Panadería', keywords: '\\bpan\\b|facturas|medialuna|bizcocho|budin|tostada|lactal|mignon|galletita.*salada|preparado.*torta' },
   { name: 'Golosinas', keywords: 'chocolate|alfajor|caramelo|chicle|golosina|oblea|wafer|turron|nutella|dulce.*choco|chupete|bombon|mashmellow|marshmellow|gomita' },
   { name: 'Snack', keywords: 'papa.*frita|chizito|doritos|pringles|oreo|galletita|mani |pochoclo|tortita|palito|cheetos|ruffles|\\blays\\b|crackers' },

@@ -1,6 +1,7 @@
 // products.ts — Productos de una compra: listar, agregar, editar y eliminar.
 import { Router, Response, NextFunction } from 'express';
 import pool from '../db';
+import { detectCategory } from '../lib/categories';
 import { authMiddleware, AuthRequest } from '../middleware/auth';
 import { toProductJson } from '../lib/json';
 
@@ -64,7 +65,7 @@ router.post('/', async (req: AuthRequest, res: Response): Promise<void> => {
       `INSERT INTO products (purchase_id, code, name, description, price, quantity, category, seed_product_name)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        RETURNING *`,
-      [purchaseId, code ?? '', name, description ?? '', price, quantity ?? 1, category ?? '', seed_product_name ?? null]
+      [purchaseId, code ?? '', name, description ?? '', price, quantity ?? 1, category || detectCategory(name), seed_product_name ?? null]
     );
     await updatePurchaseTotal(purchaseId);
     res.status(201).json(toProductJson(result.rows[0]));

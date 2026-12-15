@@ -1,6 +1,7 @@
 // Pantalla de inicio de sesión.
 package com.undef.superahorroturina.ui.screens.auth
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -86,6 +87,7 @@ private fun LoginContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(screenBackground())
             .systemBarsPadding()
             .imePadding()
             .verticalScroll(rememberScrollState())

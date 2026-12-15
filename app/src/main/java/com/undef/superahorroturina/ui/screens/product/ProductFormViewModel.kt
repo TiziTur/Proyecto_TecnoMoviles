@@ -8,6 +8,7 @@ import com.undef.superahorroturina.data.network.dto.ProductRequest
 import com.undef.superahorroturina.data.repository.ApiResult
 import com.undef.superahorroturina.data.repository.ProductRepository
 import com.undef.superahorroturina.ui.state.ProductFormUiState
+import com.undef.superahorroturina.util.toInputText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -43,7 +44,7 @@ class ProductFormViewModel @Inject constructor(
                 code = product.code,
                 name = product.name,
                 description = product.description,
-                price = product.price.toString(),
+                price = product.price.toInputText(),
                 quantity = product.quantity.toString()
             )
         }

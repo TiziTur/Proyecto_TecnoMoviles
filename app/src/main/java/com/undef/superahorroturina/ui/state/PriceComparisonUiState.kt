@@ -9,7 +9,6 @@ data class PriceComparisonUiState(
     val products: List<PriceComparisonItemDto> = emptyList(),
     val categoryCounts: Map<String, Int> = emptyMap(),
     val brands: List<String> = emptyList(),
-    val total: Int = 0,
     val hasMore: Boolean = false,
     val source: String = "",
     val error: String = ""

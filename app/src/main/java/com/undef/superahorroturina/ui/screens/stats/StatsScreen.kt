@@ -51,7 +51,8 @@ fun StatsScreen(onTabClick: (String) -> Unit, viewModel: StatsViewModel = hiltVi
                     Tab(
                         selected = index == selectedTab,
                         onClick = { selectedTab = index },
-                        text = { Text(title) }
+                        text = { Text(title) },
+                        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }

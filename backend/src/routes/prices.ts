@@ -102,6 +102,14 @@ async function findUserPrices(userId: number, filters: Filters) {
   return result.rows;
 }
 
+// Los productos del usuario no pasan por los filtros del SQL, así que se revisan acá.
+function matchesFilters(product: ReturnType<typeof buildComparison>, filters: Filters): boolean {
+  return (!filters.category || product.category === filters.category)
+    && (!filters.brand || product.brand.toLowerCase().includes(filters.brand.toLowerCase()))
+    && (!filters.minPrice || product.cheapestPrice >= filters.minPrice)
+    && (!filters.maxPrice || product.cheapestPrice <= filters.maxPrice);
+}
+
 // Las 20 marcas con más productos, para sugerirlas en los filtros.
 async function findTopBrands(filters: Filters): Promise<string[]> {
   const result = await pool.query(
@@ -180,7 +188,7 @@ router.get('/compare', async (req: AuthRequest, res: Response): Promise<void> =>
 
     const comparisons = [...products.values()]
       .map(p => buildComparison(p.name, p.brand, p.entries))
-      .filter(c => !filters.category || c.category === filters.category);
+      .filter(c => matchesFilters(c, filters));
 
     if (filters.sort === 'price_asc') {
       comparisons.sort((a, b) => a.cheapestPrice - b.cheapestPrice);

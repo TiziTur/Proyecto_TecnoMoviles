@@ -56,18 +56,18 @@ fun KlarityScreen(
         bottomBar = bottomBar,
         floatingActionButton = floatingActionButton
     ) { padding ->
-        // Fondo con un degradado suave hacia abajo.
-        val background = MaterialTheme.colorScheme.background
-        val bottomColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(background, bottomColor)))
-                .padding(padding)
-        ) {
+        Box(Modifier.fillMaxSize().background(screenBackground()).padding(padding)) {
             content()
         }
     }
+}
+
+// Fondo de las pantallas: un degradado suave hacia abajo.
+@Composable
+fun screenBackground(): Brush {
+    val topColor = MaterialTheme.colorScheme.background
+    val bottomColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+    return Brush.verticalGradient(listOf(topColor, bottomColor))
 }
 
 // ── Barra inferior ──────────────────────────────────────

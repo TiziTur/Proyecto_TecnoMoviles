@@ -3,6 +3,7 @@ package com.undef.superahorroturina.ui.screens.purchase
 
 import android.content.Context
 import android.content.Intent
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -45,6 +46,11 @@ fun PurchaseDetailScreen(
     LifecycleResumeEffect(Unit) {
         viewModel.loadPurchase()
         onPauseOrDispose { }
+    }
+
+    // Durante la lectura del ticket, "atrás" vuelve al detalle. Mientras se guarda no hace nada.
+    BackHandler(enabled = scanState !is TicketScanState.Idle) {
+        if (scanState !is TicketScanState.Inserting) ticketViewModel.cancelScan()
     }
 
     // Mientras se lee un ticket se muestran otras pantallas en lugar del detalle.

@@ -12,8 +12,15 @@ class FormattersTest {
 
     @Test
     fun `los montos se muestran con el formato argentino`() {
-        assertEquals("$ 1.500,5", 1500.5.toMoney())
+        assertEquals("$ 1.500,50", 1500.5.toMoney())
+        assertEquals("$ 1.500", 1500.0.toMoney()) // sin centavos si es redondo
         assertEquals("$ 206.135,25", 206135.25.toMoney())
+    }
+
+    @Test
+    fun `en los campos de texto el precio va sin decimales de mas`() {
+        assertEquals("1500", 1500.0.toInputText())
+        assertEquals("1500.5", 1500.5.toInputText())
     }
 
     @Test

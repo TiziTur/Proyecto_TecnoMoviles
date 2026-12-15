@@ -68,9 +68,14 @@ class AuthRepository @Inject constructor(
         clearLocalData()
     }
 
-    // Limpia los datos del usuario anterior (también su huella) y guarda la sesión nueva.
+    // Guarda la sesión nueva. La huella se vuelve a ofrecer porque cambió el token.
     private suspend fun startSession(auth: AuthResponse): ApiResult<Unit> {
-        logout()
+        biometricCryptoManager.disableBiometricLogin()
+
+        // Si entró otra persona, borra las compras y las fotos de la anterior.
+        val previousUserId = session.session.first().userId
+        if (auth.user.id != previousUserId) clearLocalData()
+
         session.saveSession(auth.user.toSession(auth.token))
         return ApiResult.Success(Unit)
     }

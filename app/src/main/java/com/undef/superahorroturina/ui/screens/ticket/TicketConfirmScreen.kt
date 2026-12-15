@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -125,10 +126,16 @@ private fun TotalCheckCard(sum: Double, ticketTotal: Double) {
 // Casilla para usar el supermercado y la fecha del ticket en la compra.
 @Composable
 private fun UpdatePurchaseRow(state: TicketScanState.Confirm, onChange: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(checked = state.updatePurchase, onCheckedChange = onChange)
+    val date = state.ticket.date.orEmpty().split("-").reversed().joinToString("/") // 2026-06-05 -> 05/06/2026
+
+    Row(
+        modifier = Modifier.fillMaxWidth().toggleable(value = state.updatePurchase, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Checkbox(checked = state.updatePurchase, onCheckedChange = null)
         Text(
-            stringResource(R.string.ticket_use_data, "${state.ticket.supermarket}", "${state.ticket.date}"),
+            stringResource(R.string.ticket_use_data, state.ticket.supermarket.orEmpty(), date),
             style = MaterialTheme.typography.bodyMedium
         )
     }

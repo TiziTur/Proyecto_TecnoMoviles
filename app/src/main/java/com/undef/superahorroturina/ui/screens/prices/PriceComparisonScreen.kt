@@ -99,17 +99,7 @@ private fun PriceList(uiState: PriceComparisonUiState, onEndReached: () -> Unit)
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item {
-            if (uiState.error.isNotEmpty()) {
-                FormError(uiState.error)
-            } else {
-                Text(
-                    stringResource(R.string.prices_showing, uiState.products.size, uiState.total),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
+        if (uiState.error.isNotEmpty()) item { FormError(uiState.error) }
         items(uiState.products) { product -> PriceCard(product) }
         item {
             // Este último elemento se crea recién al llegar al final: ahí se pide la página siguiente.

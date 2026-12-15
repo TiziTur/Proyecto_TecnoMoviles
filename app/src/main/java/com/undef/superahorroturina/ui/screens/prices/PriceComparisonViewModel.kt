@@ -65,7 +65,6 @@ class PriceComparisonViewModel @Inject constructor(
                         // Con una categoría elegida el servidor no manda el conteo: se deja el anterior.
                         categoryCounts = page.categoryCounts.ifEmpty { it.categoryCounts },
                         brands = page.brands.ifEmpty { it.brands },
-                        total = page.total,
                         hasMore = page.hasMore,
                         source = page.source
                     )

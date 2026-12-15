@@ -19,33 +19,36 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.undef.superahorroturina.R
+import com.undef.superahorroturina.ui.components.KlarityScreen
 import com.undef.superahorroturina.ui.components.ProgressBar
 import com.undef.superahorroturina.ui.state.TicketScanState
 import com.undef.superahorroturina.ui.theme.KlarityGradient
 
 @Composable
 fun TicketProgressScreen(state: TicketScanState, onCancel: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(40.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically)
-    ) {
-        ScanAnimation()
+    KlarityScreen(title = stringResource(R.string.purchase_ticket)) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(40.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically)
+        ) {
+            ScanAnimation()
 
-        if (state is TicketScanState.Inserting) {
-            Text(
-                stringResource(R.string.ticket_saving, state.saved + 1, state.total),
-                style = MaterialTheme.typography.titleMedium
-            )
-            ProgressBar(state.saved.toFloat() / state.total, MaterialTheme.colorScheme.primary)
-        } else {
-            Text(stringResource(R.string.ticket_scanning), style = MaterialTheme.typography.titleMedium)
-            Text(
-                stringResource(R.string.ticket_scanning_hint),
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.action_cancel)) }
+            if (state is TicketScanState.Inserting) {
+                Text(
+                    stringResource(R.string.ticket_saving, state.saved + 1, state.total),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                ProgressBar(state.saved.toFloat() / state.total, MaterialTheme.colorScheme.primary)
+            } else {
+                Text(stringResource(R.string.ticket_scanning), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(R.string.ticket_scanning_hint),
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.action_cancel)) }
+            }
         }
     }
 }

@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.undef.superahorroturina.R
 import com.undef.superahorroturina.ui.components.KlarityTextField
 import com.undef.superahorroturina.ui.state.ScannedProductUi
+import com.undef.superahorroturina.util.toInputText
 import kotlinx.coroutines.delay
 
 // Corrige el nombre, la cantidad o el precio cuando la IA leyó mal.
@@ -23,7 +24,7 @@ import kotlinx.coroutines.delay
 fun EditProductDialog(item: ScannedProductUi, onSave: (ScannedProductUi) -> Unit, onDismiss: () -> Unit) {
     var name by remember { mutableStateOf(item.name) }
     var quantity by remember { mutableStateOf(item.quantity.toString()) }
-    var price by remember { mutableStateOf(item.price.toString()) }
+    var price by remember { mutableStateOf(item.price.toInputText()) }
 
     AlertDialog(
         onDismissRequest = onDismiss,

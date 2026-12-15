@@ -12,6 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -23,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
@@ -165,7 +167,7 @@ private fun SettingsSection(title: String, content: @Composable ColumnScope.() -
     }
 }
 
-// Fila con un interruptor.
+// Fila con un interruptor. Se puede tocar en cualquier parte de la fila.
 @Composable
 private fun SwitchRow(
     icon: ImageVector,
@@ -175,10 +177,18 @@ private fun SwitchRow(
     subtitle: String = "",
     enabled: Boolean = true
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier = Modifier.toggleable(
+            value = checked,
+            enabled = enabled,
+            role = Role.Switch,
+            onValueChange = onCheckedChange
+        ),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         IconBox(icon)
         RowText(title, subtitle, Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }
 
@@ -210,10 +220,10 @@ private fun RowText(title: String, subtitle: String, modifier: Modifier) {
 @Composable
 private fun SortOption(label: Int, option: HistorySort, selected: HistorySort, onSelect: (HistorySort) -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable { onSelect(option) },
+        modifier = Modifier.fillMaxWidth().clickable { onSelect(option) }.padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RadioButton(selected = option == selected, onClick = { onSelect(option) })
-        Text(stringResource(label))
+        RadioButton(selected = option == selected, onClick = null)
+        Text(stringResource(label), Modifier.padding(start = 12.dp))
     }
 }

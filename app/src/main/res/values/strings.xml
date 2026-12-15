@@ -173,7 +173,7 @@
     <string name="stats_weekday_spending">Gasto por día de la semana</string>
     <string name="stats_by_supermarket">Gasto por supermercado</string>
     <string name="stats_avg_ticket">Compra promedio por supermercado</string>
-    <string name="stats_top_products">Productos más comprados</string>
+    <string name="stats_top_products">En qué productos gastaste más</string>
     <string name="stats_price_increases">Productos que más aumentaron</string>
 
     <!-- Configuración -->
@@ -207,7 +207,6 @@
     <string name="prices_min">Precio mínimo</string>
     <string name="prices_max">Precio máximo</string>
     <string name="prices_empty">No se encontraron productos</string>
-    <string name="prices_showing">%1$d de %2$d productos</string>
     <string name="prices_source">Fuente: %1$s</string>
     <string name="prices_paid_by_you">%1$s (tu compra)</string>
     <string name="prices_save">Comprando en %1$s ahorrás %2$s</string>

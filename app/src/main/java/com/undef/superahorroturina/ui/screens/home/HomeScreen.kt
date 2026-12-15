@@ -81,7 +81,7 @@ fun HomeScreen(
             floatingActionButton = {
                 ExtendedFloatingActionButton(
                     onClick = onNewPurchaseClick,
-                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                    icon = { Icon(Icons.Default.Add, stringResource(R.string.action_new_purchase)) },
                     text = { Text(stringResource(R.string.action_new_purchase)) },
                     containerColor = MaterialTheme.colorScheme.primary
                 )

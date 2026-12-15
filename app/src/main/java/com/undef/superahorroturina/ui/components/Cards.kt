@@ -130,7 +130,7 @@ fun StatCard(label: String, value: String, icon: ImageVector, modifier: Modifier
                     label,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1
+                    maxLines = 2
                 )
             }
         }
