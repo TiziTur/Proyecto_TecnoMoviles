@@ -28,3 +28,11 @@ export function authMiddleware(req: AuthRequest, res: Response, next: NextFuncti
     res.status(401).json({ error: 'Token inválido o expirado' });
   }
 }
+
+// Igual que el anterior, pero deja pasar aunque no haya token.
+// Lo usan los precios de referencia, que son públicos: así la alerta diaria funciona con la app cerrada.
+export function optionalAuth(req: AuthRequest, res: Response, next: NextFunction): void {
+  const token = req.headers.authorization?.replace('Bearer', '').trim();
+  if (token) authMiddleware(req, res, next);
+  else next();
+}

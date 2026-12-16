@@ -1,13 +1,13 @@
 // prices.ts — Comparativa de precios entre supermercados (datos del SEPA).
 import { Router, Response } from 'express';
 import pool from '../db';
-import { authMiddleware, AuthRequest } from '../middleware/auth';
+import { optionalAuth, AuthRequest } from '../middleware/auth';
 import { computeCheapestSummary } from '../lib/cheapestSummary';
 import { categoryKeywordsForSql, detectCategory, removeAccents } from '../lib/categories';
 import { cleanProductName, cleanSupermarketName } from '../lib/productNames';
 
 const router = Router();
-router.use(authMiddleware);
+router.use(optionalAuth);
 
 const PAGE_SIZE = 50;
 
@@ -166,8 +166,8 @@ router.get('/compare', async (req: AuthRequest, res: Response): Promise<void> =>
       'SELECT product_name, supermarket, price, brand FROM reference_prices WHERE product_name = ANY($1)',
       [names]
     );
-    // Los precios propios se muestran solo en la primera página.
-    const userPrices = isFirstPage ? await findUserPrices(req.userId!, filters) : [];
+    // Los precios propios se muestran solo en la primera página y si hay una sesión iniciada.
+    const userPrices = isFirstPage && req.userId ? await findUserPrices(req.userId, filters) : [];
 
     // Junta los precios por producto. Van primero los del usuario: si para un supermercado
     // hay precio propio, no se agrega el de referencia.
