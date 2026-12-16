@@ -94,20 +94,6 @@ flowchart LR
 | **Room** | Guarda los datos en el celular. Cuando cambia, la interfaz se actualiza sola. |
 | **Servidor** | Guarda los datos de cada usuario, procesa los tickets y compara precios. |
 
-### Ejemplo: guardar una compra
-
-1. El usuario toca **Guardar** y la pantalla le avisa al ViewModel.
-2. El ViewModel inicia una corrutina y le pasa los datos al Repository.
-3. El Repository envía la compra al servidor, que la guarda en PostgreSQL y la devuelve con su id.
-4. El Repository guarda esa respuesta en Room.
-5. Room emite la lista actualizada y las pantallas que la observan se redibujan.
-
-### Decisiones de diseño
-
-- **Las compras se leen siempre de Room y no de la red.** Aparecen al instante y siguen disponibles sin conexión.
-- **La IA transcribe y el servidor calcula.** El modelo copia lo que está impreso en el ticket. Los descuentos y el precio por unidad los resuelve código propio, cubierto por tests.
-- **Las claves quedan en el servidor.** La aplicación nunca se comunica directamente con la base de datos ni con el servicio de IA.
-
 ## Tecnologías
 
 | Aplicación | | Servidor | |
