@@ -144,6 +144,17 @@ class StatsCalculationsTest {
     }
 
     @Test
+    fun `calcPriceIncreases ignora lo que se vende por peso`() {
+        val purchases = listOf(
+            purchase(1, LocalDate.of(2026, 6, 5), "Changomas", 0.0, listOf(
+                product("Asado", 20572.70).copy(description = "1.27 kg"),
+                product("Asado", 24104.10).copy(description = "1.488 kg")
+            ))
+        )
+        assertEquals(0, calcPriceIncreases(purchases).size)
+    }
+
+    @Test
     fun `calcPriceIncreases devuelve maximo 3 ordenados por mayor aumento`() {
         val purchases = listOf(
             purchase(1, LocalDate.of(2026, 1, 1), products = listOf(

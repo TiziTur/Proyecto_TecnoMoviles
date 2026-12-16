@@ -78,10 +78,12 @@ fun calcTopProducts(purchases: List<Purchase>): List<StatSummary> =
         .take(5)
 
 // Los 3 productos que más aumentaron entre la primera y la última vez que se compraron.
+// No cuenta lo que se vende por peso ("1.27 kg"), porque su precio cambia según cuánto se compró.
 fun calcPriceIncreases(purchases: List<Purchase>): List<PriceChange> =
     purchases
         .sortedBy { it.date }
         .flatMap { it.products }
+        .filter { !it.description.endsWith(" kg") }
         .groupBy { it.name.trim().lowercase() }
         .map { (_, sameProduct) ->
             val first = sameProduct.first()

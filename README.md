@@ -11,11 +11,13 @@ Conocé a dónde va tu dinero — escaneá tickets con IA, compará precios entr
 [![Android](https://img.shields.io/badge/Android-API%2026%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
 [![Node.js](https://img.shields.io/badge/Node.js-Express-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Railway-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org)
-[![Download APK](https://img.shields.io/badge/Download-APK%20v1.0-brightgreen?logo=android&logoColor=white)](https://github.com/TiziTur/Proyecto_TecnoMoviles/releases/latest/download/app-debug.apk)
+[![Download APK](https://img.shields.io/badge/Download-APK%20v2.0-brightgreen?logo=android&logoColor=white)](https://github.com/TiziTur/Proyecto_TecnoMoviles/raw/main/apk/klarity-v2.0.apk)
 
 <br/>
 
-<video src="https://github.com/user-attachments/assets/a7461b9d-1d1d-4015-b13c-151776be35bf" controls width="320"></video>
+<a href="docs/demo.mp4"><img src="docs/assets/demo.gif" alt="Demo de Klarity: del ticket a la compra guardada" width="270"/></a>
+
+[▶ Ver el video completo](docs/demo.mp4)
 
 </div>
 
@@ -113,14 +115,15 @@ backend/src/
 ├── scripts/            # Importar precios del SEPA y probar la lectura de un ticket
 └── db.ts               # Conexión a PostgreSQL
 
-docs/                   # Consigna del trabajo y resumen de la segunda entrega
+apk/                    # App compilada, lista para instalar
+docs/                   # Consigna, video de la demo y resumen de la segunda entrega
 ```
 
 </details>
 
 ## 📥 Descargar
 
-[![Download APK](https://img.shields.io/badge/Download-APK%20v1.0-brightgreen?logo=android&logoColor=white)](https://github.com/TiziTur/Proyecto_TecnoMoviles/releases/latest/download/app-debug.apk)
+[![Download APK](https://img.shields.io/badge/Download-APK%20v2.0-brightgreen?logo=android&logoColor=white)](https://github.com/TiziTur/Proyecto_TecnoMoviles/raw/main/apk/klarity-v2.0.apk)
 
 Requiere Android 8.0 (API 26) o superior.
 
